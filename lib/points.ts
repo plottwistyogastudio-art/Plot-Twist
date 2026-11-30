@@ -1,15 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
-import { POINTS_PER_CREDIT, TIER_WINDOW_DAYS, nextTier, tierFor } from "@/data/points";
+import { POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
 
-export type PointsItem = { order_id: string; package_id: string; credits: number; points: number; multiplier: number; tier: string; date: string };
+export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
 export type LedgerItem = { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string };
 
-const DAY = 86400_000;
+const yearOf = (ms: number) => new Date(ms + 7 * 3600_000).getUTCFullYear(); // calendar year in Jakarta
 
 // Points EARNED come from the member's PAID orders (so everything since the opening counts).
-// Each purchase is multiplied by the tier the member had at that moment, which follows the points earned in the 12 months before it.
-// Points SPENT or adjusted live in the point_ledger table.
+// Tiers work like Sephora: the points earned (before the multiplier) within one calendar year decide the tier.
+// A tier is good for the rest of that year and the whole next year; each purchase is multiplied by the tier the member had at that moment.
+// Points SPENT or adjusted live in the point_ledger table and never lower a tier.
 export async function getPoints(userId: string) {
   const db = supabaseAdmin();
   const [{ data: orders }, { data: ledger }] = await Promise.all([
@@ -20,25 +21,33 @@ export async function getPoints(userId: string) {
     .map((o) => ({ ...o, at: Date.parse(o.paid_at ?? o.created_at) }))
     .sort((a, b) => a.at - b.at);
   const items: PointsItem[] = [];
+  const baseIn = (y: number) => items.filter((i) => i.year === y).reduce((n, i) => n + i.base, 0);
+  const best = (a: ReturnType<typeof tierFor>, b: ReturnType<typeof tierFor>) => (a.min >= b.min ? a : b);
   for (const o of paid) {
     const credits = findPackage(o.package_id)?.classes ?? 0;
     if (credits <= 0) continue;
-    const windowPts = items.filter((i) => Date.parse(i.date) > o.at - TIER_WINDOW_DAYS * DAY).reduce((n, i) => n + i.points, 0);
-    const tier = tierFor(windowPts);
+    const y = yearOf(o.at);
+    const tier = best(tierFor(baseIn(y)), tierFor(baseIn(y - 1)));
+    const base = credits * POINTS_PER_CREDIT;
     items.push({
-      order_id: o.id, package_id: o.package_id, credits, multiplier: tier.multiplier, tier: tier.name,
-      points: Math.round(credits * POINTS_PER_CREDIT * tier.multiplier), date: new Date(o.at).toISOString(),
+      order_id: o.id, package_id: o.package_id, credits, base, year: y, multiplier: tier.multiplier, tier: tier.name,
+      points: Math.round(base * tier.multiplier), date: new Date(o.at).toISOString(),
     });
   }
   const earned = items.reduce((n, i) => n + i.points, 0);
   const ledgerSum = (ledger ?? []).reduce((n, l) => n + l.delta, 0);
-  const windowNow = items.filter((i) => Date.parse(i.date) > Date.now() - TIER_WINDOW_DAYS * DAY).reduce((n, i) => n + i.points, 0);
-  const tier = tierFor(windowNow);
+
+  const year = yearOf(Date.now());
+  const yearPoints = baseIn(year);
+  const tCur = tierFor(yearPoints), tPrev = tierFor(baseIn(year - 1));
+  const tier = best(tCur, tPrev);
   const next = nextTier(tier);
+  // earned this year -> good through 31 Dec next year; carried over from last year -> good through 31 Dec this year
+  const validUntil = tier.min === 0 ? null : tCur.min >= tPrev.min ? `${year + 1}-12-31` : `${year}-12-31`;
   return {
-    balance: Math.max(0, earned + ledgerSum), raw: earned + ledgerSum, earned, windowPoints: windowNow,
-    tier: { id: tier.id, name: tier.name, multiplier: tier.multiplier, blurb: tier.blurb },
-    next: next ? { name: next.name, multiplier: next.multiplier, toGo: Math.max(0, next.min - windowNow), min: next.min } : null,
+    balance: Math.max(0, earned + ledgerSum), raw: earned + ledgerSum, earned, yearPoints, year,
+    tier: { id: tier.id, name: tier.name, multiplier: tier.multiplier, blurb: tier.blurb, validUntil },
+    next: next ? { name: next.name, multiplier: next.multiplier, toGo: Math.max(0, next.min - yearPoints), min: next.min } : null,
     perCredit: POINTS_PER_CREDIT,
     items: items.reverse(),
     ledger: (ledger ?? []) as LedgerItem[],

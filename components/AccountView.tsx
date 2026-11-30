@@ -20,8 +20,8 @@ type History = {
   bookings: { id: string; class_key: string; status: string; checked_in_at: string | null; created_at: string }[];
   orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
   points?: {
-    balance: number; earned: number; windowPoints: number; perCredit: number;
-    tier: { id: string; name: string; multiplier: number; blurb: string };
+    balance: number; earned: number; yearPoints: number; year: number; perCredit: number;
+    tier: { id: string; name: string; multiplier: number; blurb: string; validUntil: string | null };
     next: { name: string; multiplier: number; toGo: number; min: number } | null;
     items: { order_id: string; package_id: string; credits: number; points: number; multiplier: number; tier: string; date: string }[];
     ledger: { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string }[];
@@ -367,10 +367,11 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
         <div className="eyebrow">{tierName ? `${tierName} member` : "Your points"}</div>
         <div className="card-title pts-big">{balance}</div>
         <p className="muted small">You earn {perCredit} points for every class credit you buy{mult !== 1 ? `, and as a ${tierName} member your points count ×${mult}` : ""}.</p>
+        {p?.tier.validUntil && <p className="muted small">{tierName} status is yours until {fmtDate(p.tier.validUntil)}.</p>}
         {p?.next && (
           <>
-            <div className="pts-bar"><i style={{ width: `${Math.min(100, (p.windowPoints / p.next.min) * 100)}%` }} /></div>
-            <p className="muted small">{p.next.toGo} more points in the next 12 months to become {p.next.name} (×{p.next.multiplier}).</p>
+            <div className="pts-bar"><i style={{ width: `${Math.min(100, (p.yearPoints / p.next.min) * 100)}%` }} /></div>
+            <p className="muted small">{p.next.toGo} more points before 31 December {p.year} to become {p.next.name} (×{p.next.multiplier}). Once earned, you keep it for the rest of the year and the whole next year.</p>
           </>
         )}
         {p && !p.next && <p className="muted small">You are at the top. Thank you for showing up.</p>}
