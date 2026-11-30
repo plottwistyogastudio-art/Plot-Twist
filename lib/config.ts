@@ -100,11 +100,14 @@ export function validateConfig(raw: unknown): Result {
     const e = check(week[d], dayNames[d]);
     if (e) return fail(e);
   }
+  const todayJ = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   for (const [date, list] of Object.entries(extraClasses)) {
+    // dates that have already passed can't clash with anything anymore
+    if (date < todayJ) continue;
     // an extra class may not share a time with a weekly class on that date
     const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
     const e = check([...week[dow], ...list], date);
-    if (e) return fail(e);
+    if (e) return fail(`${e} A one-off class under Special dates already uses that time. Remove it there, or change its time.`);
   }
 
   // cover teachers

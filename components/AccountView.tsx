@@ -14,15 +14,16 @@ type Booking = { id: string; class_key: string; status: "booked" | "waitlist"; m
 type Pack = { id: string; package_id: string; remaining: number; total: number; expires_at: string | null };
 type Referral = { hasPaid?: boolean; code: string | null; qualified: number; rewards: number; untilNext: number; referredBy: boolean };
 type Profile = { full_name?: string | null; whatsapp?: string | null; birthdate?: string | null; marketing_opt_in?: boolean | null };
-type Me = { email: string; credits: number; packs: Pack[]; bookings: Booking[]; profile: Profile | null; referral?: Referral | null };
+type Me = { email: string; credits: number; points?: number; pointsPerCredit?: number; packs: Pack[]; bookings: Booking[]; profile: Profile | null; referral?: Referral | null };
 type History = {
   packs: (Pack & { created_at: string })[];
   bookings: { id: string; class_key: string; status: string; checked_in_at: string | null; created_at: string }[];
   orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
+  points?: { total: number; perCredit: number; items: { order_id: string; package_id: string; credits: number; points: number; date: string }[] };
 };
-type Tab = "bookings" | "packages" | "history" | "profile";
+type Tab = "bookings" | "packages" | "points" | "history" | "profile";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "bookings", label: "Bookings" }, { id: "packages", label: "Packages" },
+  { id: "bookings", label: "Bookings" }, { id: "packages", label: "Packages" }, { id: "points", label: "Points" },
   { id: "history", label: "History" }, { id: "profile", label: "Profile" },
 ];
 
@@ -125,9 +126,13 @@ export default function AccountView() {
           <span className="acc-stat-v">{upcoming.length}</span>
           <span className="muted small">upcoming</span>
         </button>
+        <button type="button" className="acc-stat" onClick={() => go("points")}>
+          <span className="acc-stat-v">{me.points ?? 0}</span>
+          <span className="muted small">points</span>
+        </button>
       </div>
 
-      <div className="seg seg-4" role="tablist">
+      <div className="seg seg-5" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "is-on" : ""} onClick={() => go(t.id)}>{t.label}</button>
         ))}
@@ -168,6 +173,7 @@ export default function AccountView() {
       )}
 
       {tab === "packages" && <PackagesView me={me} hist={hist} />}
+      {tab === "points" && <PointsView me={me} hist={hist} />}
       {tab === "history" && <HistoryView hist={hist} className={className} />}
 
       {tab === "profile" && (
@@ -302,6 +308,37 @@ function PackagesView({ me, hist }: { me: Me; hist: History | null }) {
             <div className="muted small">Bought {fmtDate(p.created_at)} · {p.total - p.remaining} of {p.total} used{p.expires_at ? ` · until ${fmtDate(p.expires_at)}` : ""}</div>
           </div>
           <span className="chip">{packStatus(p)}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function PointsView({ me, hist }: { me: Me; hist: History | null }) {
+  const perCredit = me.pointsPerCredit ?? hist?.points?.perCredit ?? 10;
+  const items = hist?.points?.items ?? [];
+  return (
+    <>
+      <div className="flow-card ref-card">
+        <div className="eyebrow">Your points</div>
+        <div className="card-title pts-big">{me.points ?? 0}</div>
+        <p className="muted small">You earn {perCredit} points for every class credit you buy. Points from everything you have bought since we opened are already here.</p>
+      </div>
+      <div className="flow-card">
+        <div className="eyebrow">Rewards</div>
+        <div className="card-title">Coming soon</div>
+        <p className="muted small">Soon you can trade your points for studio merch, free classes and discounts. Keep collecting!</p>
+      </div>
+      <h2 className="h3">How you earned them</h2>
+      {!hist && <p className="muted">Loading…</p>}
+      {hist && items.length === 0 && <p className="muted">No points yet. They appear after your first paid package.</p>}
+      {items.map((i) => (
+        <div key={i.order_id} className="flow-card flow-row">
+          <div>
+            <div className="card-title">{packName(i.package_id)}</div>
+            <div className="muted small">{fmtDate(i.date)} · {i.credits} {i.credits === 1 ? "credit" : "credits"}</div>
+          </div>
+          <div className="price-sm">+{i.points}</div>
         </div>
       ))}
     </>
