@@ -369,6 +369,13 @@ export function AuthForm({ onDone, startMode = "signup" }: { onDone: () => void;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState("");
+  // Reset-link cooldown: one request per 60 seconds, with a countdown
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
@@ -389,14 +396,25 @@ export function AuthForm({ onDone, startMode = "signup" }: { onDone: () => void;
   }
 
   async function forgot() {
+    if (wait > 0) return;
     setError(""); setInfo("");
     const email = f.email.trim();
     if (!email) { setError("Type your email above first."); return; }
     const { error } = await supabaseBrowser().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-    if (error) setError(error.status === 429 || /rate limit|security purposes/i.test(error.message)
-      ? "Too many reset emails were requested. Please wait a few minutes and try again, or message the studio on WhatsApp."
-      : "We could not send the reset email. Please try again, or message the studio on WhatsApp.");
-    else setInfo("If this email has an account, we sent a link to reset the password. Check your inbox and spam folder.");
+    if (error) {
+      const limited = error.status === 429 || /rate limit|security purposes|too many/i.test(error.message);
+      if (limited) {
+        // "you can only request this after 47 seconds" -> use that number, otherwise 60
+        const secs = Number(/after (\d+) seconds?/i.exec(error.message)?.[1]) || 60;
+        setWait(secs);
+        setError("That was a bit too quick. You can ask for a new link again after the countdown. If an email was already sent, check your inbox and spam folder.");
+      } else {
+        setError("We could not send the reset email. Please try again, or message the studio on WhatsApp.");
+      }
+    } else {
+      setWait(60);
+      setInfo("If this email has an account, we sent a link to reset the password. Check your inbox and spam folder. Didn't get it? You can ask again after the countdown.");
+    }
   }
 
   const signup = mode === "signup";
@@ -424,7 +442,7 @@ export function AuthForm({ onDone, startMode = "signup" }: { onDone: () => void;
             <span>Optional: send me studio news and offers by WhatsApp or email. You can still book if you leave this unticked.</span></label>
         </div>
       )}
-      {!signup && <button type="button" className="text-link forgot" onClick={forgot}>Forgot password?</button>}
+      {!signup && <button type="button" className="text-link forgot" onClick={forgot} disabled={wait > 0}>{wait > 0 ? `Send the link again in ${wait}s` : "Forgot password?"}</button>}
       {error && <p className="flow-error" role="alert">{error}</p>}
       {info && <p className="flow-note" role="status">{info}</p>}
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Please wait…" : "Continue"}</button>
