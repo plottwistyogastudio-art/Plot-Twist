@@ -14,12 +14,18 @@ type Booking = { id: string; class_key: string; status: "booked" | "waitlist"; m
 type Pack = { id: string; package_id: string; remaining: number; total: number; expires_at: string | null };
 type Referral = { hasPaid?: boolean; code: string | null; qualified: number; rewards: number; untilNext: number; referredBy: boolean };
 type Profile = { full_name?: string | null; whatsapp?: string | null; birthdate?: string | null; marketing_opt_in?: boolean | null };
-type Me = { email: string; credits: number; points?: number; pointsPerCredit?: number; packs: Pack[]; bookings: Booking[]; profile: Profile | null; referral?: Referral | null };
+type Me = { email: string; credits: number; points?: number; pointsPerCredit?: number; tier?: { id: string; name: string; multiplier: number }; packs: Pack[]; bookings: Booking[]; profile: Profile | null; referral?: Referral | null };
 type History = {
   packs: (Pack & { created_at: string })[];
   bookings: { id: string; class_key: string; status: string; checked_in_at: string | null; created_at: string }[];
   orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
-  points?: { total: number; perCredit: number; items: { order_id: string; package_id: string; credits: number; points: number; date: string }[] };
+  points?: {
+    balance: number; earned: number; windowPoints: number; perCredit: number;
+    tier: { id: string; name: string; multiplier: number; blurb: string };
+    next: { name: string; multiplier: number; toGo: number; min: number } | null;
+    items: { order_id: string; package_id: string; credits: number; points: number; multiplier: number; tier: string; date: string }[];
+    ledger: { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string }[];
+  };
 };
 type Tab = "bookings" | "packages" | "points" | "history" | "profile";
 const TABS: { id: Tab; label: string }[] = [
@@ -173,7 +179,7 @@ export default function AccountView() {
       )}
 
       {tab === "packages" && <PackagesView me={me} hist={hist} />}
-      {tab === "points" && <PointsView me={me} hist={hist} />}
+      {tab === "points" && <PointsView me={me} hist={hist} onChanged={() => { load(); loadHistory(); }} />}
       {tab === "history" && <HistoryView hist={hist} className={className} />}
 
       {tab === "profile" && (
@@ -314,31 +320,102 @@ function PackagesView({ me, hist }: { me: Me; hist: History | null }) {
   );
 }
 
-function PointsView({ me, hist }: { me: Me; hist: History | null }) {
-  const perCredit = me.pointsPerCredit ?? hist?.points?.perCredit ?? 10;
-  const items = hist?.points?.items ?? [];
+type RewardInfo = { id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number; left: number | null };
+
+function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onChanged: () => void }) {
+  const p = hist?.points;
+  const [rewards, setRewards] = useState<RewardInfo[] | null>(null);
+  const [confirm, setConfirm] = useState<RewardInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const loadRewards = useCallback(async () => {
+    const r = await authFetch("/api/rewards");
+    if (r.ok) setRewards((await r.json()).rewards);
+  }, []);
+  useEffect(() => { loadRewards(); }, [loadRewards]);
+
+  const balance = p?.balance ?? me.points ?? 0;
+  const tierName = p?.tier.name ?? me.tier?.name ?? "";
+  const mult = p?.tier.multiplier ?? me.tier?.multiplier ?? 1;
+  const perCredit = p?.perCredit ?? me.pointsPerCredit ?? 10;
+
+  async function doRedeem() {
+    if (!confirm) return;
+    setBusy(true); setNote("");
+    const r = await authFetch("/api/rewards/redeem", { method: "POST", body: JSON.stringify({ rewardId: confirm.id }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false); setConfirm(null);
+    if (!r.ok || !j.ok) { setNote(j.message ?? "Something went wrong."); return; }
+    setNote(j.kind === "credit" ? `Done! A free class was added to your account.`
+      : j.kind === "discount" ? `Done! Your discount code is ${j.code}. Use it on your next package. It is also saved below.`
+      : `Done! We will have your ${j.title} ready at the studio.`);
+    onChanged(); loadRewards();
+  }
+
+  const history = [
+    ...(p?.items ?? []).map((i) => ({ key: i.order_id, date: i.date, title: packName(i.package_id), sub: `${i.credits} ${i.credits === 1 ? "credit" : "credits"}${i.multiplier !== 1 ? ` · ${i.tier} ×${i.multiplier}` : ""}`, pts: i.points })),
+    ...(p?.ledger ?? []).map((l) => ({
+      key: l.id, date: l.created_at,
+      title: l.kind === "redeem" ? `Traded for ${l.reward_title}` : "Added by the studio",
+      sub: l.kind === "redeem" ? (l.note ? `Your code: ${l.note}` : l.status === "pending" ? "Ready for pick-up soon" : l.status === "handed" ? "Handed over" : "") : l.note ?? "", pts: l.delta,
+    })),
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+
   return (
     <>
       <div className="flow-card ref-card">
-        <div className="eyebrow">Your points</div>
-        <div className="card-title pts-big">{me.points ?? 0}</div>
-        <p className="muted small">You earn {perCredit} points for every class credit you buy. Points from everything you have bought since we opened are already here.</p>
+        <div className="eyebrow">{tierName ? `${tierName} member` : "Your points"}</div>
+        <div className="card-title pts-big">{balance}</div>
+        <p className="muted small">You earn {perCredit} points for every class credit you buy{mult !== 1 ? `, and as a ${tierName} member your points count ×${mult}` : ""}.</p>
+        {p?.next && (
+          <>
+            <div className="pts-bar"><i style={{ width: `${Math.min(100, (p.windowPoints / p.next.min) * 100)}%` }} /></div>
+            <p className="muted small">{p.next.toGo} more points in the next 12 months to become {p.next.name} (×{p.next.multiplier}).</p>
+          </>
+        )}
+        {p && !p.next && <p className="muted small">You are at the top. Thank you for showing up.</p>}
       </div>
-      <div className="flow-card">
-        <div className="eyebrow">Rewards</div>
-        <div className="card-title">Coming soon</div>
-        <p className="muted small">Soon you can trade your points for studio merch, free classes and discounts. Keep collecting!</p>
-      </div>
-      <h2 className="h3">How you earned them</h2>
-      {!hist && <p className="muted">Loading…</p>}
-      {hist && items.length === 0 && <p className="muted">No points yet. They appear after your first paid package.</p>}
-      {items.map((i) => (
-        <div key={i.order_id} className="flow-card flow-row">
-          <div>
-            <div className="card-title">{packName(i.package_id)}</div>
-            <div className="muted small">{fmtDate(i.date)} · {i.credits} {i.credits === 1 ? "credit" : "credits"}</div>
+
+      {note && <p className="flow-note" role="status">{note}</p>}
+      <h2 className="h3">Trade your points</h2>
+      {rewards === null && <p className="muted">Loading…</p>}
+      {rewards?.length === 0 && <p className="muted">Rewards are coming soon.</p>}
+      {rewards?.map((r) => {
+        const out = r.left === 0, short = balance < r.points;
+        return (
+          <div key={r.id} className="flow-card flow-row">
+            <div>
+              <div className="card-title">{r.title}</div>
+              <div className="muted small">{r.desc}{r.left !== null && !out ? ` · ${r.left} left` : ""}</div>
+              <div className="small strong deep">{r.points} points</div>
+            </div>
+            <button className="btn btn-primary btn-sm" disabled={out || short || busy} onClick={() => setConfirm(r)}>
+              {out ? "All taken" : short ? `${r.points - balance} more` : "Trade"}
+            </button>
           </div>
-          <div className="price-sm">+{i.points}</div>
+        );
+      })}
+      {confirm && (
+        <div className="flow-card ref-card" role="dialog" aria-label="Confirm trade">
+          <div className="card-title">Trade {confirm.points} points for {confirm.title}?</div>
+          <p className="muted small">You will have {balance - confirm.points} points left. This cannot be undone.</p>
+          <div className="flow-actions">
+            <button className="btn btn-primary btn-sm" onClick={doRedeem} disabled={busy}>{busy ? "Please wait…" : "Yes, trade"}</button>
+            <button className="btn btn-outline btn-sm" onClick={() => setConfirm(null)} disabled={busy}>Not now</button>
+          </div>
+        </div>
+      )}
+
+      <h2 className="h3">Your points history</h2>
+      {!hist && <p className="muted">Loading…</p>}
+      {hist && history.length === 0 && <p className="muted">No points yet. They appear after your first paid package.</p>}
+      {history.map((h) => (
+        <div key={h.key} className="flow-card flow-row">
+          <div>
+            <div className="card-title">{h.title}</div>
+            <div className="muted small">{fmtDate(h.date)}{h.sub ? ` · ${h.sub}` : ""}</div>
+          </div>
+          <div className="price-sm">{h.pts > 0 ? "+" : ""}{h.pts}</div>
         </div>
       ))}
     </>

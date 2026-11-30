@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     referral = { code, ...stats, referredBy: !!profile.referred_by, discountEligible, canApplyCode, hasPaid };
   }
   const pts = await getPoints(user.id);
-  return NextResponse.json({ email: user.email, profile, packs, bookings, credits, usedFirstPlot, referral, points: pts.total, pointsPerCredit: pts.perCredit });
+  return NextResponse.json({ email: user.email, profile, packs, bookings, credits, usedFirstPlot, referral, points: pts.balance, pointsPerCredit: pts.perCredit, tier: pts.tier });
 }
 
 // Save name + WhatsApp (called right after sign up)

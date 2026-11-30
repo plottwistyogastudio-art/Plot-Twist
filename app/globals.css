@@ -814,3 +814,5 @@ select.admin-input { padding-right: 8px; }
 .seg.seg-5 button { padding: 10px 2px; font-size: 13px; }
 .pts-big { font-size: 44px; line-height: 1.1; }
 .forgot:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.pts-bar { height: 8px; border-radius: 8px; background: var(--sand); overflow: hidden; margin: 10px 0 4px; }
+.pts-bar i { display: block; height: 100%; background: var(--pink); }

@@ -3,7 +3,7 @@ import { firstPlot, grandOpening, packages, promo1111 } from "@/data/packages";
 export const findPackage = (id: string) => [...packages, ...firstPlot, ...promo1111, ...grandOpening].find((p) => p.id === id);
 
 export const packLabel = (id: string) =>
-  findPackage(id)?.name ?? (id === "manual" ? "Added by studio" : id === "referral-reward" ? "Referral reward" : id);
+  findPackage(id)?.name ?? (id === "manual" ? "Added by studio" : id === "referral-reward" ? "Referral reward" : id === "points-reward" ? "Points reward" : id);
 
 // Hours before class when cancelling still returns the credit (also used in lib/booking.ts)
 export const CANCEL_HOURS = 12;

@@ -123,3 +123,20 @@ alter table bookings add column if not exists guest_name text;
 alter table bookings add column if not exists guest_whatsapp text;   -- stored as 628xxxxxxxxxx
 create unique index if not exists one_active_guest_booking_per_class
   on bookings (guest_whatsapp, class_key) where guest_whatsapp is not null and status in ('booked','waitlist');
+
+-- ---- Member points: spending on rewards and manual adjustments ----
+-- Points EARNED are worked out from paid orders; this table holds only what is spent (negative) or adjusted by hand.
+create table if not exists point_ledger (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade,
+  delta int not null,                       -- negative = spent, positive = added by the studio
+  kind text not null check (kind in ('redeem','adjust')),
+  reward_id text,
+  reward_title text,
+  status text not null default 'done' check (status in ('done','pending','handed')),  -- merch waits as 'pending' until handed over
+  note text,                                -- e.g. the discount code that was created, or the reason for an adjustment
+  admin_email text,
+  created_at timestamptz not null default now()
+);
+create index if not exists point_ledger_user_idx on point_ledger (user_id, created_at desc);
+alter table point_ledger enable row level security;
