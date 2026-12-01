@@ -5,6 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { CANCEL_HOURS, findClass as findClassIn, classStart } from "@/lib/booking-shared";
 import { getConfig, saveConfig } from "@/lib/config";
 import { qualifyReferral } from "@/lib/referral";
+import { activateGift } from "@/lib/giftcards";
 import { notifyBooked, notifyCancelled, notifyClassCancelled, notifyClassCancelledStudio, notifyPurchase, normalisePhone, notifyGuestBooked, notifyGuestCancelled, notifyClassCancelledGuest } from "@/lib/notify";
 export { CANCEL_HOURS, classStart };
 
@@ -36,6 +37,18 @@ const VALIDITY: Record<string, { days: number; from: "purchase" | "first_booking
 const addDays = (days: number) => new Date(Date.now() + days * 86400_000).toISOString();
 
 export const findPackage = (id: string) => allPackages.find((p) => p.id === id);
+
+// Credit pack fields for a package (total, remaining and when it expires), used for purchases and gift cards
+export function packFields(pkgId: string) {
+  const pkg = findPackage(pkgId);
+  if (!pkg) return null;
+  const rule = VALIDITY[pkg.id] ?? { days: 30, from: "purchase" as const };
+  return {
+    total: pkg.classes, remaining: pkg.classes,
+    expires_at: rule.from === "purchase" ? addDays(rule.days) : null,
+    valid_days: rule.from === "first_booking" ? rule.days : null,
+  };
+}
 export const classKey = (iso: string, time: string) => `${iso}_${time}`;
 
 export type BookResult =
@@ -307,6 +320,13 @@ export async function fulfillOrder(orderId: string) {
   const { data: claimed } = await db.from("orders")
     .update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", orderId).in("status", ["pending", "expired"]).select("id").single();
   if (!claimed) return { ok: true as const, already: true };
+
+  // A gift card: the buyer paid, the credits go to whoever adds the card, not to the buyer
+  if (order.gift_card_id) {
+    await activateGift(order.gift_card_id);
+    try { await qualifyReferral(order.user_id); } catch { /* never block a paid order */ }
+    return { ok: true as const, booking: null };
+  }
 
   const pkg = findPackage(order.package_id);
   if (!pkg) return { ok: false as const, message: "Unknown package." };

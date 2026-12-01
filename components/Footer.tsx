@@ -21,6 +21,7 @@ export default function Footer() {
           <a href={site.whatsappUrl}>WhatsApp</a>
           <a href={site.emailUrl}>Email</a>
           <Link href="/membership">Membership</Link>
+          <Link href="/gift">Gift cards</Link>
           <Link href="/terms">Terms of Use</Link>
           <Link href="/privacy">Privacy Policy</Link>
         </div>

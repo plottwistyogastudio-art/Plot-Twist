@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     orders: (orders ?? []).map((o) => {
       const p = profiles?.find((x) => x.id === o.user_id);
-      return { id: o.id, userId: o.user_id, member: o.user_id ? p?.full_name || p?.email || "Member" : "Deleted member", pkg: packLabel(o.package_id), classKey: o.class_key, amount: o.amount, status: o.status, createdAt: o.created_at };
+      return { id: o.id, userId: o.user_id, member: o.user_id ? p?.full_name || p?.email || "Member" : "Deleted member", pkg: (o.gift_card_id ? "Gift card · " : "") + packLabel(o.package_id), classKey: o.class_key, amount: o.amount, status: o.status, createdAt: o.created_at };
     }),
   });
 }

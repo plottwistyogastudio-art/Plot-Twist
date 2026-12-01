@@ -9,6 +9,7 @@ import { formatFullDay, parseISO } from "@/lib/dates";
 import { formatIDR } from "@/data/packages";
 import { REFERRAL_DISCOUNT_PCT, REFERRAL_FRIENDS_PER_REWARD, REFERRAL_REWARD_CLASSES, REFERRAL_REWARD_VALID_DAYS } from "@/data/referral";
 import { defaultConfig, type SiteConfig } from "@/data/schedule";
+import { GIFT_STORAGE_KEY } from "@/data/giftcards";
 
 type Booking = { id: string; class_key: string; status: "booked" | "waitlist"; mat: "studio" | "own" | null };
 type Pack = { id: string; package_id: string; remaining: number; total: number; expires_at: string | null };
@@ -18,7 +19,7 @@ type Me = { email: string; credits: number; points?: number; pointsPerCredit?: n
 type History = {
   packs: (Pack & { created_at: string })[];
   bookings: { id: string; class_key: string; status: string; checked_in_at: string | null; created_at: string }[];
-  orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
+  orders: { id: string; package_id: string; amount: number; status: string; created_at: string; gift_card_id?: string | null }[];
   points?: {
     balance: number; earned: number; expiresAt: string | null; expired: { date: string; points: number }[]; yearPoints: number; year: number; perCredit: number;
     tier: { id: string; name: string; multiplier: number; blurb: string; validUntil: string | null };
@@ -62,6 +63,21 @@ export default function AccountView() {
     if (r.ok) setHist(await r.json());
   }, []);
   useEffect(() => { if (me) loadHistory(); }, [me?.email, loadHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A gift code remembered while she signed up (gift link -> create account -> confirm email -> here)
+  useEffect(() => {
+    if (!me) return;
+    let code = "";
+    try { code = localStorage.getItem(GIFT_STORAGE_KEY) ?? ""; } catch { /* ignore */ }
+    if (!code) return;
+    (async () => {
+      const r = await authFetch("/api/gift/redeem", { method: "POST", body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      try { localStorage.removeItem(GIFT_STORAGE_KEY); } catch { /* ignore */ }
+      if (r.ok) { setMsg(`Your gift was added: ${j.classes} ${j.classes === 1 ? "class" : "classes"}. Enjoy!`); setTab("packages"); load(); loadHistory(); }
+      else setMsg(j.error ?? "We could not add your gift card.");
+    })();
+  }, [me?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Open a tab from the link (/account#profile)
   useEffect(() => {
@@ -178,7 +194,7 @@ export default function AccountView() {
         </>
       )}
 
-      {tab === "packages" && <PackagesView me={me} hist={hist} />}
+      {tab === "packages" && <PackagesView me={me} hist={hist} onChanged={() => { load(); loadHistory(); }} />}
       {tab === "points" && <PointsView me={me} hist={hist} onChanged={() => { load(); loadHistory(); }} />}
       {tab === "events" && <EventsView />}
       {tab === "history" && <HistoryView hist={hist} className={className} />}
@@ -287,7 +303,57 @@ function packStatus(p: Pack) {
   return p.remaining === 0 ? "Used up" : p.expires_at && new Date(p.expires_at).getTime() < Date.now() ? "Expired" : "Active";
 }
 
-function PackagesView({ me, hist }: { me: Me; hist: History | null }) {
+type MyGift = { id: string; code: string; link: string; toName: string; packName: string; status: "active" | "redeemed" | "expired"; expiresAt: string | null; redeemedAt: string | null; deliverOn: string | null };
+
+// Gift cards: add a code, and see the gifts this member bought
+function GiftsBlock({ onChanged }: { onChanged: () => void }) {
+  const [gifts, setGifts] = useState<MyGift[] | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState("");
+  const loadGifts = useCallback(async () => {
+    const r = await authFetch("/api/gifts");
+    if (r.ok) setGifts((await r.json()).gifts);
+  }, []);
+  useEffect(() => { loadGifts(); }, [loadGifts]);
+  async function add() {
+    if (!code.trim()) return;
+    setBusy(true); setNote("");
+    const r = await authFetch("/api/gift/redeem", { method: "POST", body: JSON.stringify({ code }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) { setNote(`Added: ${j.classes} ${j.classes === 1 ? "class" : "classes"}.`); setCode(""); onChanged(); }
+    else setNote(j.error ?? "Could not add the gift card.");
+  }
+  const status = (g: MyGift) => g.status === "redeemed" ? `Added by ${g.toName}${g.redeemedAt ? `, ${fmtDate(g.redeemedAt)}` : ""}` : g.status === "expired" ? "Expired, not added" : `Not added yet${g.expiresAt ? ` · until ${fmtDate(g.expiresAt)}` : ""}${g.deliverOn ? ` · email on ${g.deliverOn}` : ""}`;
+  return (
+    <>
+      <h2 className="h3">Gift cards</h2>
+      <div className="flow-card">
+        <div className="card-title">Got a gift code?</div>
+        <div className="gc-actions">
+          <input className="gc-area" style={{ height: 48, flex: 1, minWidth: 180 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="TWIST-XXXX-XXXX" aria-label="Gift code" />
+          <button className="btn btn-primary" onClick={add} disabled={busy}>{busy ? "Adding…" : "Add"}</button>
+        </div>
+        {note && <p className="flow-note" role="status">{note}</p>}
+        <div className="muted small" style={{ marginTop: 8 }}>Want to give one? <Link href="/gift" className="text-link">Send a gift card</Link></div>
+      </div>
+      {(gifts ?? []).map((g) => (
+        <div key={g.id} className="flow-card flow-row">
+          <div>
+            <div className="card-title">For {g.toName} · {g.packName}</div>
+            <div className="muted small">{status(g)}</div>
+            {g.status === "active" && <button className="text-link forgot" onClick={async () => { try { await navigator.clipboard.writeText(g.link); setCopied(g.id); setTimeout(() => setCopied(""), 2000); } catch { /* ignore */ } }}>{copied === g.id ? "Link copied" : "Copy link"}</button>}
+          </div>
+          <span className={g.status === "redeemed" ? "chip chip-pink" : "chip"}>{g.status === "redeemed" ? "Added" : g.status === "expired" ? "Expired" : "Waiting"}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function PackagesView({ me, hist, onChanged }: { me: Me; hist: History | null; onChanged: () => void }) {
   const past = (hist?.packs ?? []).filter((p) => packStatus(p) !== "Active");
   return (
     <>
@@ -317,6 +383,7 @@ function PackagesView({ me, hist }: { me: Me; hist: History | null }) {
           <span className="chip">{packStatus(p)}</span>
         </div>
       ))}
+      <GiftsBlock onChanged={onChanged} />
     </>
   );
 }
@@ -536,7 +603,7 @@ function HistoryView({ hist, className }: { hist: History | null; className: (ke
       {hist.orders.map((o) => (
         <div key={o.id} className="flow-card flow-row">
           <div>
-            <div className="card-title">{packName(o.package_id)}</div>
+            <div className="card-title">{o.gift_card_id ? "Gift card · " : ""}{packName(o.package_id)}</div>
             <div className="muted small">{fmtDate(o.created_at)} · {o.status === "paid" ? "Paid" : o.status === "pending" ? "Waiting for payment" : "Expired"}</div>
           </div>
           <div className="price-sm">{formatIDR(o.amount)}</div>

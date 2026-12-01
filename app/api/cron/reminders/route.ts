@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { classStart } from "@/lib/booking-shared";
+import { processGiftCron } from "@/lib/giftcards";
 import { notifyEnabled, sendReminder, sendGuestReminder } from "@/lib/notify";
 
 // Sends each member a reminder (email, and WhatsApp when connected) 24 hours before their class.
@@ -18,7 +19,10 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const given = req.headers.get("authorization")?.replace("Bearer ", "") ?? new URL(req.url).searchParams.get("secret");
   if (!secret || given !== secret) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
-  if (!notifyEnabled()) return NextResponse.json({ ok: true, sent: 0, note: "No email or WhatsApp is configured" });
+  // Gift cards: scheduled deliveries and "about to expire" reminders (same scheduler call)
+  let gifts = 0;
+  try { gifts = (await processGiftCron()).sent; } catch (e) { console.error("Gift cron failed", e); }
+  if (!notifyEnabled()) return NextResponse.json({ ok: true, sent: 0, gifts, note: "No email or WhatsApp is configured" });
 
   const now = Date.now();
   const db = supabaseAdmin();
@@ -41,5 +45,5 @@ export async function GET(req: Request) {
       : r.guest_whatsapp ? await sendGuestReminder(r.guest_name ?? "", r.guest_whatsapp, r.class_key) : false;
     if (ok) sent++;
   }
-  return NextResponse.json({ ok: true, sent });
+  return NextResponse.json({ ok: true, sent, gifts });
 }

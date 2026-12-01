@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import PackageCard from "@/components/PackageCard";
 import { firstPlot, firstPlotOpen, firstPlotWindow, grandOpening, grandOpeningOpen, grandOpeningWindow, packages, promo1111, promo1111Open, promo1111Window, twistmas, twistmasOpen } from "@/data/packages";
@@ -94,6 +95,16 @@ export default function PackagesPage() {
           {packages.map((p) => (
             <PackageCard key={p.id} pkg={p} />
           ))}
+        </div>
+
+        <div className="note-band note-outline">
+          <div>
+            <h2 className="h3">Gift cards</h2>
+            <p className="muted">
+              Give a class pack to a friend. Pick a card, add a message, and we send it by email or as a WhatsApp link.
+            </p>
+          </div>
+          <Link href="/gift" className="btn btn-outline">Send a gift card</Link>
         </div>
 
         <div className="note-band note-outline">

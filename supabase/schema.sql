@@ -169,3 +169,28 @@ create table if not exists member_event_registrations (
 );
 alter table member_events enable row level security;
 alter table member_event_registrations enable row level security;
+
+-- ---- Gift cards ----
+create table if not exists gift_cards (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  package_id text not null,
+  buyer_id uuid references auth.users on delete set null,
+  buyer_email text,
+  to_name text not null,
+  from_name text not null,
+  message text,
+  style text not null default 'green' check (style in ('green','beige','xmas')),
+  delivery text not null default 'email' check (delivery in ('email','link','date')),
+  recipient_email text,
+  deliver_on date,
+  status text not null default 'pending' check (status in ('pending','active','redeemed')),  -- pending = not paid yet
+  expires_at timestamptz,
+  sent_at timestamptz,
+  expiry_reminded_at timestamptz,
+  redeemed_by uuid references auth.users on delete set null,
+  redeemed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table gift_cards enable row level security;
+alter table orders add column if not exists gift_card_id uuid;
