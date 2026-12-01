@@ -160,7 +160,7 @@ export default function GiftBuy() {
               ))}
             </div></div>
           <div className="gc-step"><h3><span>2</span>Pick a card</h3>
-            <div className="gc-sws" style={{ gridTemplateColumns: `repeat(${Math.min(3, styles.length)}, 1fr)` }}>
+            <div className="gc-sws" style={{ gridTemplateColumns: `repeat(${Math.min(3, styles.length)}, minmax(0, 1fr))` }}>
               {styles.map((s) => (
                 <button key={s.id} type="button" className="gc-sw" aria-pressed={s.id === shownStyle} onClick={() => setStyle(s.id)}>
                   <div className={`gc-th ${s.id}`}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={s.id === "xmas" ? "/xmas/twisty.png" : s.id.startsWith("ny-") ? "/newyear/twisty.png" : "/brand/twisty.png"} alt="" /></div>

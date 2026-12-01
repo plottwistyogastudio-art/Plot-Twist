@@ -910,3 +910,28 @@ select.admin-input { padding-right: 8px; }
 .gc-top, .gc-mid, .gc-msg { z-index: 3; }
 .gc-th.ny-midnight { background: #15123b; } .gc-th.ny-confetti { background: #f2056f; } .gc-th.ny-champagne { background: #f6e9c8; }
 .gc-sws { grid-template-columns: repeat(3, 1fr); }
+
+/* Gift cards on phones: the whole card always fits the screen and scales as one piece */
+.gc-grid > * { min-width: 0; }
+@media (max-width: 860px) { .gc-grid { grid-template-columns: minmax(0, 1fr); } }
+.gc { container-type: inline-size; max-width: 100%; padding: 5cqw; }
+.gc-sticky, .gc-grid { max-width: 100%; }
+@supports (width: 1cqw) {
+  .gc { padding: 4.6cqw; border-radius: 4.6cqw; }
+  .gc-top { font-size: 2.4cqw; gap: 2cqw; }
+  .gc-for { font-size: 2.8cqw; }
+  .gc-name { font-size: 7.2cqw; margin: 0.4cqw 0 1.6cqw; }
+  .gc-what { font-size: 3cqw; padding: 1cqw 2.8cqw; }
+  .gc-msg { font-size: 2.9cqw; margin-bottom: 3cqw; }
+  .gc-code { font-size: 2.3cqw; left: 4.6cqw; bottom: 3cqw; }
+  .gc-ny { font-size: 2.1cqw; right: 4cqw; top: 3.6cqw; padding: 0.9cqw 2.2cqw; }
+}
+@media (max-width: 480px) {
+  .gc-sws { gap: 6px; }
+  .gc-sw { padding: 6px; font-size: 12px; }
+  .gc-sw[aria-pressed="true"] { padding: 4.5px; }
+  .gc-sw .gc-th { height: 52px; }
+  .gc-sw small { font-size: 10.5px; }
+  .gc-two { grid-template-columns: minmax(0, 1fr); }
+}
+.gc-mini { container-type: normal; padding: 0; }
