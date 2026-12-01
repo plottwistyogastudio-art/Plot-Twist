@@ -18,7 +18,11 @@ export default function GiftCardArt({
       <img className="gc-cat" src={img} alt="" />
       {!mini && (
         <>
-          <div className="gc-top"><span className="gc-brand">plot twist</span> &nbsp;gift card</div>
+          <div className="gc-top">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="gc-logo" src="/brand/logo-pink.png" alt="Plot Twist" />
+            <span>gift card</span>
+          </div>
           <div className="gc-mid">
             <div className="gc-for">For</div>
             <div className="gc-name">{toName}</div>
