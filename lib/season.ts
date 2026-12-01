@@ -20,3 +20,6 @@ export function seasonTheme(now: Date = new Date()): Theme {
 
 export const xmasCardOn = (now: Date = new Date()) => { const { m, d } = jakartaMD(now); return m === 12 && d >= 4; };
 export const nyCardOn = (now: Date = new Date()) => { const { m, d } = jakartaMD(now); return (m === 12 && d >= 29) || (m === 1 && d <= 10); };
+
+// Kept only so the two old files (components/Christmas.tsx, components/XmasImg.tsx) still compile if they are still in the repo. They are no longer used and can be deleted.
+export const xmasOn = (now: Date = new Date()) => seasonTheme(now) === "xmas";
