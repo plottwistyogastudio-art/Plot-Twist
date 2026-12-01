@@ -27,9 +27,9 @@ type History = {
     ledger: { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string }[];
   };
 };
-type Tab = "bookings" | "packages" | "points" | "history" | "profile";
+type Tab = "bookings" | "packages" | "points" | "events" | "history" | "profile";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "bookings", label: "Bookings" }, { id: "packages", label: "Packages" }, { id: "points", label: "Points" },
+  { id: "bookings", label: "Bookings" }, { id: "packages", label: "Packages" }, { id: "points", label: "Points" }, { id: "events", label: "Events" },
   { id: "history", label: "History" }, { id: "profile", label: "Profile" },
 ];
 
@@ -138,7 +138,7 @@ export default function AccountView() {
         </button>
       </div>
 
-      <div className="seg seg-5" role="tablist">
+      <div className="seg seg-6" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "is-on" : ""} onClick={() => go(t.id)}>{t.label}</button>
         ))}
@@ -180,6 +180,7 @@ export default function AccountView() {
 
       {tab === "packages" && <PackagesView me={me} hist={hist} />}
       {tab === "points" && <PointsView me={me} hist={hist} onChanged={() => { load(); loadHistory(); }} />}
+      {tab === "events" && <EventsView />}
       {tab === "history" && <HistoryView hist={hist} className={className} />}
 
       {tab === "profile" && (
@@ -320,17 +321,23 @@ function PackagesView({ me, hist }: { me: Me; hist: History | null }) {
   );
 }
 
-type RewardInfo = { id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number; left: number | null };
+type RewardInfo = { id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number; left: number | null; minTier: "gold" | "platinum" | null };
+const TIER_RANK: Record<string, number> = { silver: 0, gold: 1, platinum: 2 };
+const TIER_NEEDED: Record<string, string> = { gold: "Goddess and Lotus", platinum: "Lotus" };
 
 function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onChanged: () => void }) {
   const p = hist?.points;
   const [rewards, setRewards] = useState<RewardInfo[] | null>(null);
+  const [myTier, setMyTier] = useState("silver");
+  const [bday, setBday] = useState<{ state: string; gift: string; month?: number } | null>(null);
+  const loadBday = useCallback(async () => { const r = await authFetch("/api/birthday"); if (r.ok) setBday(await r.json()); }, []);
+  useEffect(() => { loadBday(); }, [loadBday]);
   const [confirm, setConfirm] = useState<RewardInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const loadRewards = useCallback(async () => {
     const r = await authFetch("/api/rewards");
-    if (r.ok) setRewards((await r.json()).rewards);
+    if (r.ok) { const j = await r.json(); setRewards(j.rewards); setMyTier(j.tier); }
   }, []);
   useEffect(() => { loadRewards(); }, [loadRewards]);
 
@@ -338,6 +345,13 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
   const tierName = p?.tier.name ?? me.tier?.name ?? "";
   const mult = p?.tier.multiplier ?? me.tier?.multiplier ?? 1;
   const perCredit = p?.perCredit ?? me.pointsPerCredit ?? 10;
+
+  async function claimBday() {
+    const r = await authFetch("/api/birthday", { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    setNote(r.ok ? `Happy birthday! ${j.text} added to your account.` : j.message ?? "Something went wrong.");
+    loadBday(); onChanged();
+  }
 
   async function doRedeem() {
     if (!confirm) return;
@@ -356,7 +370,7 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
     ...(p?.items ?? []).map((i) => ({ key: i.order_id, date: i.date, title: packName(i.package_id), sub: `${i.credits} ${i.credits === 1 ? "credit" : "credits"}${i.multiplier !== 1 ? ` · ${i.tier} ×${i.multiplier}` : ""}`, pts: i.points })),
     ...(p?.ledger ?? []).map((l) => ({
       key: l.id, date: l.created_at,
-      title: l.kind === "redeem" ? `Traded for ${l.reward_title}` : "Added by the studio",
+      title: l.kind === "redeem" ? `Traded for ${l.reward_title}` : l.reward_title ?? "Added by the studio",
       sub: l.kind === "redeem" ? (l.note ? `Your code: ${l.note}` : l.status === "pending" ? "Ready for pick-up soon" : l.status === "handed" ? "Handed over" : "") : l.note ?? "", pts: l.delta,
     })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -377,21 +391,35 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
         {p && !p.next && <p className="muted small">You are at the top. Thank you for showing up.</p>}
       </div>
 
+      {bday && bday.state !== "claimed" && (
+        <div className="flow-card flow-row">
+          <div>
+            <div className="eyebrow">Birthday gift</div>
+            <div className="card-title">{bday.gift}</div>
+            <div className="muted small">
+              {bday.state === "ready" ? "Happy birthday! Your gift is ready." : bday.state === "wait" ? `Ready for you in your birthday month (${new Date(2000, (bday.month ?? 1) - 1, 1).toLocaleString("en-GB", { month: "long" })}).` : "Add your birthdate in Profile to get a gift in your birthday month."}
+            </div>
+          </div>
+          {bday.state === "ready" && <button className="btn btn-primary btn-sm" onClick={claimBday}>Claim</button>}
+        </div>
+      )}
+      <p className="muted small"><Link href="/membership" className="text-link">See what each tier gets</Link></p>
       {note && <p className="flow-note" role="status">{note}</p>}
       <h2 className="h3">Trade your points</h2>
       {rewards === null && <p className="muted">Loading…</p>}
       {rewards?.length === 0 && <p className="muted">Rewards are coming soon.</p>}
       {rewards?.map((r) => {
+        const locked = !!r.minTier && (TIER_RANK[myTier] ?? 0) < TIER_RANK[r.minTier];
         const out = r.left === 0, short = balance < r.points;
         return (
           <div key={r.id} className="flow-card flow-row">
             <div>
               <div className="card-title">{r.title}</div>
-              <div className="muted small">{r.desc}{r.left !== null && !out ? ` · ${r.left} left` : ""}</div>
+              <div className="muted small">{r.desc}{r.left !== null && !out ? ` · ${r.left} left` : ""}{r.minTier ? ` · ${TIER_NEEDED[r.minTier]} members` : ""}</div>
               <div className="small strong deep">{r.points} points</div>
             </div>
-            <button className="btn btn-primary btn-sm" disabled={out || short || busy} onClick={() => setConfirm(r)}>
-              {out ? "All taken" : short ? `${r.points - balance} more` : "Trade"}
+            <button className="btn btn-primary btn-sm" disabled={out || locked || short || busy} onClick={() => setConfirm(r)}>
+              {locked ? "Locked" : out ? "All taken" : short ? `${r.points - balance} more` : "Trade"}
             </button>
           </div>
         );
@@ -416,7 +444,58 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
             <div className="card-title">{h.title}</div>
             <div className="muted small">{fmtDate(h.date)}{h.sub ? ` · ${h.sub}` : ""}</div>
           </div>
-          <div className="price-sm">{h.pts > 0 ? "+" : ""}{h.pts}</div>
+          <div className="price-sm">{h.pts === 0 ? "Gift" : `${h.pts > 0 ? "+" : ""}${h.pts}`}</div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+type EventInfo = { id: string; title: string; kind: "on" | "off"; date: string; time: string; place: string | null; description: string | null; minTier: "gold" | "platinum"; price: number; left: number; allowed: boolean; registered: boolean };
+
+function EventsView() {
+  const [data, setData] = useState<{ tier: string; tierName: string; events: EventInfo[] } | null>(null);
+  const [filter, setFilter] = useState<"all" | "on" | "off">("all");
+  const [msg, setMsg] = useState("");
+  const load = useCallback(async () => { const r = await authFetch("/api/events"); if (r.ok) setData(await r.json()); }, []);
+  useEffect(() => { load(); }, [load]);
+  async function act(id: string, action: "register" | "cancel") {
+    const r = await authFetch("/api/events/register", { method: "POST", body: JSON.stringify({ eventId: id, action }) });
+    const j = await r.json().catch(() => ({}));
+    setMsg(r.ok ? (action === "register" ? "You are registered. See you there!" : "Your spot was cancelled.") : j.message ?? "Something went wrong.");
+    load();
+  }
+  if (!data) return <p className="muted">Loading…</p>;
+  if (data.tier === "silver") return (
+    <div className="flow-card ref-card">
+      <div className="eyebrow">Members only</div>
+      <div className="card-title">Events open at Goddess</div>
+      <p className="muted small">On the mat and off the mat events are for Goddess and Lotus members. <Link href="/membership" className="text-link">See how to get there</Link></p>
+    </div>
+  );
+  const list = data.events.filter((e) => filter === "all" || e.kind === filter);
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return (
+    <>
+      <div className="seg" role="tablist">
+        {(["all", "on", "off"] as const).map((k) => <button key={k} type="button" className={filter === k ? "is-on" : ""} onClick={() => setFilter(k)}>{k === "all" ? "All" : k === "on" ? "On the mat" : "Off the mat"}</button>)}
+      </div>
+      {msg && <p className="flow-note" role="status">{msg}</p>}
+      {list.length === 0 && <p className="muted">No events coming up yet. We will tell you when there is one.</p>}
+      {list.map((e) => (
+        <div key={e.id} className="flow-card">
+          <div className="flow-row">
+            <div>
+              <div className="eyebrow">{e.kind === "on" ? "On the mat" : "Off the mat"}{e.minTier === "platinum" ? " · Lotus only" : ""}</div>
+              <div className="card-title">{e.title}</div>
+              <div className="muted small">{day(e.date)} · {e.time}{e.place ? ` · ${e.place}` : ""}</div>
+              {e.description && <div className="muted small">{e.description}</div>}
+              <div className="small strong deep">{e.price > 0 ? formatIDR(e.price) + " (pay at the studio)" : "Free"} · {e.left} {e.left === 1 ? "spot" : "spots"} left</div>
+            </div>
+            {e.registered
+              ? <button className="btn btn-outline btn-sm" onClick={() => { if (window.confirm("Cancel your spot?")) act(e.id, "cancel"); }}>Registered · Cancel</button>
+              : <button className="btn btn-primary btn-sm" disabled={!e.allowed || e.left === 0} onClick={() => act(e.id, "register")}>{!e.allowed ? "Lotus only" : e.left === 0 ? "Full" : "Register"}</button>}
+          </div>
         </div>
       ))}
     </>

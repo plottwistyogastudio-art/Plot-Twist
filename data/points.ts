@@ -1,22 +1,34 @@
-// Member points and tiers. Edit names, thresholds and multipliers here.
+// Member points, tiers and perks. Edit names, thresholds, multipliers and gifts here.
 export const POINTS_PER_CREDIT = 10; // before the tier multiplier
 
-export type Tier = { id: "silver" | "gold" | "platinum"; name: string; min: number; multiplier: number; blurb: string };
+export type TierId = "silver" | "gold" | "platinum";
+export type Tier = { id: TierId; name: string; min: number; multiplier: number; blurb: string };
 
-// Sephora style: min = points earned (before the multiplier) within one calendar year, 1 Jan to 31 Dec, Jakarta time.
-// A tier is kept for the rest of that year AND the whole next year. After that the member must earn it again.
+// min = points earned (before the multiplier) within one season. Names are yoga words.
+// A tier is kept for the rest of the season AND the whole next season; after that the member must earn it again.
 export const TIERS: Tier[] = [
   { id: "silver", name: "Warrior", min: 0, multiplier: 1, blurb: "Strong and showing up." },
-  { id: "gold", name: "Goddess", min: 300, multiplier: 1.5, blurb: "Grounded and growing. Points count 1.5x." },
-  { id: "platinum", name: "Lotus", min: 800, multiplier: 2, blurb: "Rooted and rising. Points count 2x." },
+  { id: "gold", name: "Goddess", min: 720, multiplier: 1, blurb: "Grounded and growing." },
+  { id: "platinum", name: "Lotus", min: 1200, multiplier: 1.5, blurb: "Rooted and rising. Points count 1.5x." },
 ];
 
-export function tierFor(windowPoints: number): Tier {
+// The first season runs from the opening until 31 December 2027. After that a season is one calendar year (Jakarta time).
+export const FIRST_SEASON = 2027;
+
+// Birthday gift, claimed by the member in their birthday month (needs a birthdate in My account)
+export const BIRTHDAY_GIFT: Record<TierId, { points?: number; credits?: number; text: string }> = {
+  silver: { points: 50, text: "50 bonus points" },
+  gold: { credits: 1, text: "1 free class" },
+  platinum: { credits: 3, text: "3 free classes" },
+};
+export const BIRTHDAY_CREDIT_VALID_DAYS = 60;
+
+export const tierRank = (id: TierId) => TIERS.findIndex((t) => t.id === id);
+export function tierFor(points: number): Tier {
   let t = TIERS[0];
-  for (const x of TIERS) if (windowPoints >= x.min) t = x;
+  for (const x of TIERS) if (points >= x.min) t = x;
   return t;
 }
 export function nextTier(t: Tier): Tier | null {
-  const i = TIERS.findIndex((x) => x.id === t.id);
-  return TIERS[i + 1] ?? null;
+  return TIERS[tierRank(t.id) + 1] ?? null;
 }

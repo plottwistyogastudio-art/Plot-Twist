@@ -1,16 +1,20 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { getPoints } from "@/lib/points";
+import { tierRank, type TierId } from "@/data/points";
 
 export type Reward = {
   id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number;
   credits?: number; discountPct?: number; validDays?: number; stock: number | null; active: boolean;
+  minTier?: TierId;       // only members of this tier or higher can trade for it
+  maxPerYear?: number;    // most times one member can trade for it in a year
 };
 
 export const DEFAULT_REWARDS: Reward[] = [
   { id: "free-class", title: "1 free class", desc: "Adds 1 class credit to your account", kind: "credit", points: 100, credits: 1, validDays: 30, stock: null, active: true },
   { id: "disc-10", title: "10% off your next package", desc: "A one-time code, valid for 30 days", kind: "discount", points: 150, discountPct: 10, validDays: 30, stock: null, active: true },
-  { id: "tote", title: "Plot Twist tote", desc: "Pick it up at the studio", kind: "merch", points: 250, stock: 10, active: true },
-  { id: "mat", title: "Plot Twist mat", desc: "Pick it up at the studio", kind: "merch", points: 600, stock: 3, active: false },
+  { id: "tote", title: "Plot Twist tote", desc: "Pick it up at the studio", kind: "merch", points: 250, stock: 10, active: true, minTier: "gold", maxPerYear: 2 },
+  { id: "mat", title: "Plot Twist mat", desc: "Pick it up at the studio", kind: "merch", points: 600, stock: 3, active: false, minTier: "gold", maxPerYear: 1 },
+  { id: "lotus-pack", title: "Lotus Reward: 10 class pack", desc: "For Lotus members, valid 90 days", kind: "credit", points: 1000, credits: 10, validDays: 90, stock: null, active: true, minTier: "platinum", maxPerYear: 1 },
 ];
 
 const KEY = "rewards";
@@ -36,6 +40,12 @@ export function cleanCatalog(input: unknown): { error?: string; list?: Reward[] 
     if (!Number.isFinite(points) || points < 1 || points > 100000) return { error: `Points for "${title}" must be a whole number from 1.` };
     seen.add(id);
     const out: Reward = { id, title, desc: String(r.desc ?? "").trim().slice(0, 140), kind, points, stock: null, active: r.active !== false };
+    if (r.minTier === "gold" || r.minTier === "platinum") out.minTier = r.minTier;
+    if (r.maxPerYear !== null && r.maxPerYear !== "" && r.maxPerYear !== undefined) {
+      const m = Math.round(Number(r.maxPerYear));
+      if (!Number.isFinite(m) || m < 1 || m > 100) return { error: `"Max per member per year" for "${title}" must be 1 to 100.` };
+      out.maxPerYear = m;
+    }
     if (r.stock !== null && r.stock !== "" && r.stock !== undefined) {
       const s = Math.round(Number(r.stock));
       if (!Number.isFinite(s) || s < 0 || s > 100000) return { error: `Stock for "${title}" must be a whole number.` };
@@ -78,6 +88,13 @@ export async function redeem(userId: string, rewardId: string) {
   const counts = await redeemedCounts();
   if (reward.stock !== null && (counts.get(reward.id) ?? 0) >= reward.stock) return { ok: false as const, message: "Sorry, this reward is all taken." };
   const pts = await getPoints(userId);
+  if (reward.minTier && tierRank(pts.tier.id as TierId) < tierRank(reward.minTier)) return { ok: false as const, message: "This reward is for a higher tier." };
+  if (reward.maxPerYear) {
+    const since = new Date(Date.now() - 365 * 86400_000).toISOString();
+    const { count } = await db.from("point_ledger").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).eq("kind", "redeem").eq("reward_id", reward.id).gte("created_at", since);
+    if ((count ?? 0) >= reward.maxPerYear) return { ok: false as const, message: "You have reached the yearly limit for this reward." };
+  }
   if (pts.balance < reward.points) return { ok: false as const, message: "You do not have enough points yet." };
 
   const { data: row, error } = await db.from("point_ledger").insert({

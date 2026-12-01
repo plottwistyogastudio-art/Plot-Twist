@@ -15,6 +15,7 @@ const items = [
   { href: "/admin/coaches", label: "Coach themes" },
   { href: "/admin/promos", label: "Promo codes" },
   { href: "/admin/rewards", label: "Rewards" },
+  { href: "/admin/events", label: "Events" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {

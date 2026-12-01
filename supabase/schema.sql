@@ -140,3 +140,32 @@ create table if not exists point_ledger (
 );
 create index if not exists point_ledger_user_idx on point_ledger (user_id, created_at desc);
 alter table point_ledger enable row level security;
+
+-- one birthday gift per member per year
+create unique index if not exists one_birthday_gift_per_year
+  on point_ledger (user_id, reward_id) where reward_id like 'birthday-%';
+
+-- ---- Member events (On the mat / Off the mat) ----
+create table if not exists member_events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  kind text not null check (kind in ('on','off')),     -- on the mat / off the mat
+  event_date date not null,
+  event_time text not null,                            -- "17.00"
+  place text,
+  description text,
+  min_tier text not null default 'gold' check (min_tier in ('gold','platinum')),  -- gold = Goddess and Lotus, platinum = Lotus only
+  spots int not null default 12,
+  price int not null default 0,                        -- IDR, paid at the studio (shown to members)
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists member_event_registrations (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references member_events(id) on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (event_id, user_id)
+);
+alter table member_events enable row level security;
+alter table member_event_registrations enable row level security;

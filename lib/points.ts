@@ -1,15 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
-import { POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
+import { FIRST_SEASON, POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
 
 export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
 export type LedgerItem = { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string };
 
-const yearOf = (ms: number) => new Date(ms + 7 * 3600_000).getUTCFullYear(); // calendar year in Jakarta
+// Season = calendar year in Jakarta, except the first season which covers everything up to 31 Dec 2027
+const yearOf = (ms: number) => Math.max(FIRST_SEASON, new Date(ms + 7 * 3600_000).getUTCFullYear());
 
 // Points EARNED come from the member's PAID orders (so everything since the opening counts).
-// Tiers work like Sephora: the points earned (before the multiplier) within one calendar year decide the tier.
-// A tier is good for the rest of that year and the whole next year; each purchase is multiplied by the tier the member had at that moment.
+// Tiers work like Sephora: the points earned (before the multiplier) within one season decide the tier.
+// A tier is good for the rest of that season and the whole next season; each purchase is multiplied by the tier the member had at that moment.
 // Points SPENT or adjusted live in the point_ledger table and never lower a tier.
 export async function getPoints(userId: string) {
   const db = supabaseAdmin();

@@ -5,6 +5,7 @@ import { authFetch } from "@/lib/supabase";
 type Reward = {
   id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number;
   credits?: number; discountPct?: number; validDays?: number; stock: number | null; active: boolean; redeemed?: number;
+  minTier?: "gold" | "platinum"; maxPerYear?: number;
 };
 type Row = { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; admin_email: string | null; created_at: string; name: string; whatsapp: string | null };
 
@@ -72,6 +73,12 @@ export default function RewardsAdminView() {
             {r.kind === "discount" && <label>Percent off<input className="admin-input" inputMode="numeric" value={r.discountPct ?? 10} onChange={(e) => edit(i, { discountPct: Number(e.target.value.replace(/\D/g, "")) })} /></label>}
             {r.kind !== "merch" && <label>Valid for (days)<input className="admin-input" inputMode="numeric" value={r.validDays ?? 30} onChange={(e) => edit(i, { validDays: Number(e.target.value.replace(/\D/g, "")) })} /></label>}
             <label>Total available<input className="admin-input" inputMode="numeric" placeholder="Unlimited" value={r.stock ?? ""} onChange={(e) => edit(i, { stock: e.target.value === "" ? null : Number(e.target.value.replace(/\D/g, "")) })} /></label>
+            <label>Who can trade
+              <select className="admin-input" value={r.minTier ?? ""} onChange={(e) => edit(i, { minTier: (e.target.value || undefined) as Reward["minTier"] })}>
+                <option value="">Everyone</option><option value="gold">Goddess and Lotus</option><option value="platinum">Lotus only</option>
+              </select>
+            </label>
+            <label>Max per member per year<input className="admin-input" inputMode="numeric" placeholder="No limit" value={r.maxPerYear ?? ""} onChange={(e) => edit(i, { maxPerYear: e.target.value === "" ? undefined : Number(e.target.value.replace(/\D/g, "")) })} /></label>
             <label>Short description<input className="admin-input" value={r.desc} onChange={(e) => edit(i, { desc: e.target.value })} placeholder="Pick it up at the studio" /></label>
           </div>
           <div className="admin-between">

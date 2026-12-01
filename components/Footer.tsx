@@ -20,6 +20,7 @@ export default function Footer() {
           <a href={site.instagramUrl}>Instagram</a>
           <a href={site.whatsappUrl}>WhatsApp</a>
           <a href={site.emailUrl}>Email</a>
+          <Link href="/membership">Membership</Link>
           <Link href="/terms">Terms of Use</Link>
           <Link href="/privacy">Privacy Policy</Link>
         </div>
