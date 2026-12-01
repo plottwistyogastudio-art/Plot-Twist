@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CtaBand from "@/components/CtaBand";
-import { BIRTHDAY_GIFT, FIRST_SEASON, POINTS_PER_CREDIT, TIERS } from "@/data/points";
+import { BIRTHDAY_GIFT, FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, TIERS } from "@/data/points";
 
 export const metadata: Metadata = {
   title: "Membership",
@@ -39,7 +39,8 @@ export default function MembershipPage() {
               <tr className="cmp-sec"><td colSpan={4}>Earning</td></tr>
               <tr><th scope="row">How you get it</th><td>Every member</td><td>Earn {fmt(goddess.min)} points in a season</td><td className="cmp-hl">Earn {fmt(lotus.min)} points in a season</td></tr>
               <tr><th scope="row">Points per class credit</th><td>{POINTS_PER_CREDIT}</td><td>{POINTS_PER_CREDIT * goddess.multiplier}</td><td className="cmp-hl"><b>{POINTS_PER_CREDIT * lotus.multiplier}</b> (×{lotus.multiplier})</td></tr>
-              <tr><th scope="row">How long you keep it</th><td>Always</td><td>Rest of the season and the next one</td><td className="cmp-hl">Rest of the season and the next one</td></tr>
+              <tr><th scope="row">Points expire</th><td colSpan={3}>After {POINTS_EXPIRE_DAYS / 365 === 1 ? "12 months" : `${POINTS_EXPIRE_DAYS} days`} without buying a package. Every package you buy gives you another year.</td></tr>
+              <tr><th scope="row">How long you keep your tier</th><td>Always (starting tier)</td><td>Rest of the season and the next one</td><td className="cmp-hl">Rest of the season and the next one</td></tr>
               <tr className="cmp-sec"><td colSpan={4}>Rewards</td></tr>
               <tr><th scope="row">Trade points for rewards</th><td><Yes /></td><td><Yes /></td><td className="cmp-hl"><Yes /></td></tr>
               <tr><th scope="row">Goddess rewards (like the tote)</th><td><No /></td><td><Yes /></td><td className="cmp-hl"><Yes /></td></tr>
@@ -56,7 +57,7 @@ export default function MembershipPage() {
           <h2 className="card-title">Good to know</h2>
           <ul>
             <li><b>On the mat</b> events happen in the studio: workshops, special classes and practices with guests. <b>Off the mat</b> events are everything around it: brunch, talks, walks and community time.</li>
-            <li>Your tier follows the points you earn before the multiplier. Trading points for rewards never lowers your tier.</li>
+            <li>Your tier follows the points you earn before the multiplier. Trading points for rewards never lowers your tier, and neither does points expiring.</li>
             <li>The first season runs from our opening until 31 December {FIRST_SEASON}. After that, a season is one calendar year.</li>
             <li>Free classes and credits you get from rewards do not earn points.</li>
             <li>Your birthday gift is ready in your birthday month. Add your birthdate in My account to get it.</li>

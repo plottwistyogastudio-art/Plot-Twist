@@ -1,5 +1,6 @@
 // Member points, tiers and perks. Edit names, thresholds, multipliers and gifts here.
 export const POINTS_PER_CREDIT = 10; // before the tier multiplier
+export const POINTS_EXPIRE_DAYS = 365; // points go back to 0 after this many days without buying a package
 
 export type TierId = "silver" | "gold" | "platinum";
 export type Tier = { id: TierId; name: string; min: number; multiplier: number; blurb: string };

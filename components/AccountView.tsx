@@ -20,7 +20,7 @@ type History = {
   bookings: { id: string; class_key: string; status: string; checked_in_at: string | null; created_at: string }[];
   orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
   points?: {
-    balance: number; earned: number; yearPoints: number; year: number; perCredit: number;
+    balance: number; earned: number; expiresAt: string | null; expired: { date: string; points: number }[]; yearPoints: number; year: number; perCredit: number;
     tier: { id: string; name: string; multiplier: number; blurb: string; validUntil: string | null };
     next: { name: string; multiplier: number; toGo: number; min: number } | null;
     items: { order_id: string; package_id: string; credits: number; points: number; multiplier: number; tier: string; date: string }[];
@@ -373,6 +373,7 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
       title: l.kind === "redeem" ? `Traded for ${l.reward_title}` : l.reward_title ?? "Added by the studio",
       sub: l.kind === "redeem" ? (l.note ? `Your code: ${l.note}` : l.status === "pending" ? "Ready for pick-up soon" : l.status === "handed" ? "Handed over" : "") : l.note ?? "", pts: l.delta,
     })),
+    ...(p?.expired ?? []).map((x) => ({ key: `exp-${x.date}`, date: x.date, title: "Points expired", sub: "No package bought for a year", pts: x.points })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
   return (
@@ -382,6 +383,11 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
         <div className="card-title pts-big">{balance}</div>
         <p className="muted small">You earn {perCredit} points for every class credit you buy{mult !== 1 ? `, and as a ${tierName} member your points count ×${mult}` : ""}.</p>
         {p?.tier.validUntil && <p className="muted small">{tierName} status is yours until {fmtDate(p.tier.validUntil)}.</p>}
+        {p?.expiresAt && balance > 0 && (
+          <p className={Date.parse(p.expiresAt) - Date.now() < 60 * 86400_000 ? "flow-note" : "muted small"}>
+            Your points expire on {fmtDate(p.expiresAt)} if you do not buy a package before then. Every package you buy gives you another year.
+          </p>
+        )}
         {p?.next && (
           <>
             <div className="pts-bar"><i style={{ width: `${Math.min(100, (p.yearPoints / p.next.min) * 100)}%` }} /></div>

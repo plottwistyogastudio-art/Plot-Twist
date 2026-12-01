@@ -1,9 +1,12 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
-import { FIRST_SEASON, POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
+import { FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
 
 export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
+export type ExpiredItem = { date: string; points: number };
 export type LedgerItem = { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; created_at: string };
+
+const DAY = 86400_000;
 
 // Season = calendar year in Jakarta, except the first season which covers everything up to 31 Dec 2027
 const yearOf = (ms: number) => Math.max(FIRST_SEASON, new Date(ms + 7 * 3600_000).getUTCFullYear());
@@ -36,7 +39,25 @@ export async function getPoints(userId: string) {
     });
   }
   const earned = items.reduce((n, i) => n + i.points, 0);
-  const ledgerSum = (ledger ?? []).reduce((n, l) => n + l.delta, 0);
+
+  // Points balance, replayed in time order. Points go back to 0 when a whole year passes without buying a package.
+  // Only buying a package counts as activity; trading points, gifts and hand adjustments do not.
+  const DAYS = POINTS_EXPIRE_DAYS * DAY;
+  const events = [
+    ...items.map((i) => ({ at: Date.parse(i.date), delta: i.points, active: true })),
+    ...(ledger ?? []).map((l) => ({ at: Date.parse(l.created_at), delta: l.delta, active: false })),
+  ].sort((a, b) => a.at - b.at);
+  let bal = 0;
+  let last: number | null = null;
+  const expired: ExpiredItem[] = [];
+  const expire = (when: number) => { if (bal > 0) expired.push({ date: new Date(when).toISOString(), points: -bal }); bal = 0; };
+  for (const e of events) {
+    if (last !== null && e.at - last > DAYS) expire(last + DAYS);
+    bal += e.delta;
+    if (e.active) last = e.at;
+  }
+  if (last !== null && Date.now() - last > DAYS) expire(last + DAYS);
+  const expiresAt = last !== null && bal > 0 ? new Date(last + DAYS).toISOString() : null;
 
   const year = yearOf(Date.now());
   const yearPoints = baseIn(year);
@@ -46,7 +67,7 @@ export async function getPoints(userId: string) {
   // earned this year -> good through 31 Dec next year; carried over from last year -> good through 31 Dec this year
   const validUntil = tier.min === 0 ? null : tCur.min >= tPrev.min ? `${year + 1}-12-31` : `${year}-12-31`;
   return {
-    balance: Math.max(0, earned + ledgerSum), raw: earned + ledgerSum, earned, yearPoints, year,
+    balance: Math.max(0, bal), raw: bal, earned, expiresAt, expired, yearPoints, year,
     tier: { id: tier.id, name: tier.name, multiplier: tier.multiplier, blurb: tier.blurb, validUntil },
     next: next ? { name: next.name, multiplier: next.multiplier, toGo: Math.max(0, next.min - yearPoints), min: next.min } : null,
     perCredit: POINTS_PER_CREDIT,
