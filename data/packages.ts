@@ -207,7 +207,7 @@ export const twistmas: Pkg[] = [
     price: 1780000, // IDR 89.000 per class
     regularPrice: 2080000, // 20 classes at the regular 10 Class Pack rate
     desc: "Twenty classes for a whole season of practice.",
-    validity: "20 weeks from your first booking",
+    validity: "25 weeks from your first booking",
     featured: true,
     fixedPrice: true,
   },

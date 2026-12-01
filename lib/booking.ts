@@ -31,7 +31,7 @@ const VALIDITY: Record<string, { days: number; from: "purchase" | "first_booking
   "grand-10": { days: 70, from: "first_booking" },
   "twistmas-5": { days: 35, from: "first_booking" },
   "twistmas-10": { days: 70, from: "first_booking" },
-  "twistmas-20": { days: 140, from: "first_booking" },
+  "twistmas-20": { days: 175, from: "first_booking" },
 };
 const addDays = (days: number) => new Date(Date.now() + days * 86400_000).toISOString();
 
