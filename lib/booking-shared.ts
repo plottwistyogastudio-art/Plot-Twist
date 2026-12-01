@@ -1,6 +1,6 @@
 // Safe to import in the browser (no database code)
-import { firstPlot, grandOpening, packages, promo1111 } from "@/data/packages";
-export const findPackage = (id: string) => [...packages, ...firstPlot, ...promo1111, ...grandOpening].find((p) => p.id === id);
+import { firstPlot, grandOpening, packages, promo1111, twistmas } from "@/data/packages";
+export const findPackage = (id: string) => [...packages, ...firstPlot, ...promo1111, ...grandOpening, ...twistmas].find((p) => p.id === id);
 
 export const packLabel = (id: string) =>
   findPackage(id)?.name ?? (id === "manual" ? "Added by studio" : id === "referral-reward" ? "Referral reward" : id === "points-reward" ? "Points reward" : id === "birthday-gift" ? "Birthday gift" : id);

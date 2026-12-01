@@ -168,6 +168,51 @@ export const grandOpening: Pkg[] = [
   },
 ];
 
+// Twistmas (Christmas promo): on sale 4 to 31 December 2026 (Jakarta time). The dates are not shown on the website.
+export const TWISTMAS_STARTS_AT = "2026-12-04T00:00:00+07:00";
+export const TWISTMAS_ENDS_AT = "2026-12-31T23:59:59+07:00";
+export const twistmasOpen = () => {
+  const now = Date.now();
+  return now >= new Date(TWISTMAS_STARTS_AT).getTime() && now <= new Date(TWISTMAS_ENDS_AT).getTime();
+};
+
+export const twistmas: Pkg[] = [
+  {
+    id: "twistmas-5",
+    tag: "Twistmas",
+    name: "Twistmas · 5 Classes",
+    classes: 5,
+    price: 490000, // IDR 98.000 per class
+    regularPrice: 560000, // regular 5 Class Pack
+    desc: "Five classes at a Twistmas price.",
+    validity: "5 weeks from your first booking",
+    fixedPrice: true,
+  },
+  {
+    id: "twistmas-10",
+    tag: "Twistmas",
+    name: "Twistmas · 10 Classes",
+    classes: 10,
+    price: 940000, // IDR 94.000 per class
+    regularPrice: 1040000, // regular 10 Class Pack
+    desc: "Ten classes at a Twistmas price.",
+    validity: "10 weeks from your first booking",
+    fixedPrice: true,
+  },
+  {
+    id: "twistmas-20",
+    tag: "Twistmas",
+    name: "Twistmas · 20 Classes",
+    classes: 20,
+    price: 1780000, // IDR 89.000 per class
+    regularPrice: 2080000, // 20 classes at the regular 10 Class Pack rate
+    desc: "Twenty classes for a whole season of practice.",
+    validity: "20 weeks from your first booking",
+    featured: true,
+    fixedPrice: true,
+  },
+];
+
 // 1040000 -> "IDR 1.040.000"
 export function formatIDR(n: number) {
   return "IDR " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");

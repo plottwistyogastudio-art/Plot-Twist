@@ -2,7 +2,7 @@ import { siteUrl } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { getUser, supabaseAdmin } from "@/lib/supabase";
 import { findClass, findPackage, hasUsedFirstPlot } from "@/lib/booking";
-import { firstPlotOpen, grandOpening, grandOpeningOpen, promo1111, promo1111Open } from "@/data/packages";
+import { firstPlotOpen, grandOpening, grandOpeningOpen, promo1111, promo1111Open, twistmas, twistmasOpen } from "@/data/packages";
 import { priceFor } from "@/lib/referral";
 import { evaluatePromo } from "@/lib/promo";
 import { createCheckout, dokuEnabled, invoiceFor } from "@/lib/doku";
@@ -22,6 +22,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The Twist of Eleven deal is only available 10 to 12 November." }, { status: 409 });
   if (grandOpening.some((p) => p.id === pkg.id) && !grandOpeningOpen())
     return NextResponse.json({ error: "The Grand Opening Week deal has ended." }, { status: 409 });
+  if (twistmas.some((p) => p.id === pkg.id) && !twistmasOpen())
+    return NextResponse.json({ error: "The Twistmas deal is not available right now." }, { status: 409 });
   if (pkg.oncePerPerson && (await hasUsedFirstPlot(user.id)))
     return NextResponse.json({ error: "First Plot can only be bought once per person." }, { status: 409 });
 

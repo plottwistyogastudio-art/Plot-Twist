@@ -1,11 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import CtaBand from "@/components/CtaBand";
 import HomeSlider from "@/components/HomeSlider";
+import XmasImg from "@/components/XmasImg";
 import PackageCard from "@/components/PackageCard";
 import TeacherCard from "@/components/TeacherCard";
 import { classTypes } from "@/data/classTypes";
-import { firstPlot, firstPlotOpen, firstPlotWindow, grandOpening, grandOpeningOpen, grandOpeningWindow, promo1111, promo1111Open, promo1111Window } from "@/data/packages";
+import { firstPlot, firstPlotOpen, firstPlotWindow, grandOpening, grandOpeningOpen, grandOpeningWindow, promo1111, promo1111Open, promo1111Window, twistmas, twistmasOpen } from "@/data/packages";
 import { OPENING_DATE, getClasses } from "@/data/schedule";
 import { site } from "@/data/site";
 import { teacherCards } from "@/data/teachers";
@@ -96,6 +96,24 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {twistmasOpen() && (
+      <section className="band band-blush">
+        <div className="container">
+          <div className="center section-head-center">
+            <div className="eyebrow">Christmas special</div>
+            <h2 className="h2">Twistmas</h2>
+            <p className="muted deal-text deal-text-center">Special Christmas prices on 5, 10 and 20 classes, open to everyone.</p>
+          </div>
+          <div className="grid grid-3">
+            {twistmas.map((p) => <PackageCard key={p.id} pkg={p} compact />)}
+          </div>
+          <div className="center band-link">
+            <Link href="/packages" className="text-link">See all packages</Link>
+          </div>
+        </div>
+      </section>
+      )}
+
       {grandOpeningOpen() && (
       <section className="band band-blush">
         <div className="container">
@@ -181,7 +199,7 @@ export default async function HomePage() {
       <CtaBand />
 
       <div className="twisty-foot">
-        <Image src="/brand/twisty.png" alt="Twisty, the Plot Twist cat, stretching in downward dog" width={577} height={623} />
+        <XmasImg src="/brand/twisty.png" xmasSrc="/xmas/twisty.png" alt="Twisty, the Plot Twist cat, stretching in downward dog" width={577} height={623} />
         <p>See you on the mat. &mdash; Twisty</p>
       </div>
     </>

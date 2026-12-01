@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { nav } from "@/data/site";
 import { supabaseBrowser } from "@/lib/supabase";
+import XmasImg from "@/components/XmasImg";
 
 export default function Header() {
   const pathname = usePathname();
@@ -46,7 +46,7 @@ export default function Header() {
     <header className="site-header">
       <div className="container header-inner">
         <Link href="/" aria-label="Plot Twist home" className="logo-link" onClick={() => setOpen(false)}>
-          <Image src="/logo.png" alt="Plot Twist" width={88} height={56} priority />
+          <XmasImg src="/logo.png" xmasSrc="/xmas/logo.png" alt="Plot Twist" width={88} height={56} priority />
         </Link>
 
         <nav className={`nav ${open ? "is-open" : ""}`} aria-label="Main">

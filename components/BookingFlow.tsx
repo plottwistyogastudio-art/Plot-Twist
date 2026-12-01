@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch, supabaseBrowser } from "@/lib/supabase";
-import { firstPlot, firstPlotOpen, formatIDR, grandOpening, grandOpeningOpen, packages, promo1111, promo1111Open, perClass, type Pkg } from "@/data/packages";
+import { firstPlot, firstPlotOpen, formatIDR, grandOpening, grandOpeningOpen, packages, promo1111, promo1111Open, twistmas, twistmasOpen, perClass, type Pkg } from "@/data/packages";
 import { formatFullDay, parseISO } from "@/lib/dates";
 import { CANCEL_HOURS } from "@/lib/booking-shared";
 import { buildIcs, downloadFile } from "@/lib/ics";
@@ -259,7 +259,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
 
   // ---------- Step 3: QRIS ----------
   if (orderId) {
-    const pkg = [...packages, ...firstPlot, ...promo1111, ...grandOpening].find((p) => p.id === chosen)!;
+    const pkg = [...packages, ...firstPlot, ...promo1111, ...grandOpening, ...twistmas].find((p) => p.id === chosen)!;
     return (
       <div className="flow">
         <div className="eyebrow">Step 3 of 3</div>
@@ -309,7 +309,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
     );
   }
 
-  const options: Pkg[] = [...(grandOpeningOpen() ? grandOpening : []), ...(promo1111Open() ? promo1111 : []), ...(me.usedFirstPlot || !firstPlotOpen() ? [] : [...firstPlot].reverse()), ...packages];
+  const options: Pkg[] = [...(twistmasOpen() ? twistmas : []), ...(grandOpeningOpen() ? grandOpening : []), ...(promo1111Open() ? promo1111 : []), ...(me.usedFirstPlot || !firstPlotOpen() ? [] : [...firstPlot].reverse()), ...packages];
   const selected = options.find((p) => p.id === chosen) ?? null;
   return (
     <div className="flow">
