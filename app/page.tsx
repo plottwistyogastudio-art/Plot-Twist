@@ -1,7 +1,7 @@
 import Link from "next/link";
 import CtaBand from "@/components/CtaBand";
 import HomeSlider from "@/components/HomeSlider";
-import XmasImg from "@/components/XmasImg";
+import SeasonImg from "@/components/SeasonImg";
 import PackageCard from "@/components/PackageCard";
 import TeacherCard from "@/components/TeacherCard";
 import { classTypes } from "@/data/classTypes";
@@ -199,7 +199,7 @@ export default async function HomePage() {
       <CtaBand />
 
       <div className="twisty-foot">
-        <XmasImg src="/brand/twisty.png" xmasSrc="/xmas/twisty.png" alt="Twisty, the Plot Twist cat, stretching in downward dog" width={577} height={623} />
+        <SeasonImg src="/brand/twisty.png" xmasSrc="/xmas/twisty.png" nySrc="/newyear/twisty.png" alt="Twisty, the Plot Twist cat, stretching in downward dog" width={577} height={623} />
         <p>See you on the mat. &mdash; Twisty</p>
       </div>
     </>

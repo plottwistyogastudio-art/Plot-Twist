@@ -180,7 +180,7 @@ create table if not exists gift_cards (
   to_name text not null,
   from_name text not null,
   message text,
-  style text not null default 'green' check (style in ('green','beige','xmas')),
+  style text not null default 'green' check (style in ('green','beige','xmas','ny-midnight','ny-confetti','ny-champagne')),
   delivery text not null default 'email' check (delivery in ('email','link','date')),
   recipient_email text,
   deliver_on date,
@@ -194,3 +194,7 @@ create table if not exists gift_cards (
 );
 alter table gift_cards enable row level security;
 alter table orders add column if not exists gift_card_id uuid;
+-- If gift_cards already existed before the New Year designs, widen the allowed designs:
+alter table gift_cards drop constraint if exists gift_cards_style_check;
+alter table gift_cards add constraint gift_cards_style_check
+  check (style in ('green','beige','xmas','ny-midnight','ny-confetti','ny-champagne'));

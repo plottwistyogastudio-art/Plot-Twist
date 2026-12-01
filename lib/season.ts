@@ -1,10 +1,22 @@
-// Christmas mode: snow, Santa hats on the logo and Twisty, and the Christmas favicon.
-// Active every year from 4 to 31 December (Jakarta time), then switches itself off.
-export const XMAS_FROM_DAY = 4;
+// Seasonal looks. Everything switches itself on and off by date (Jakarta time) and repeats every year.
+//   Christmas theme (snow, Santa hats, Christmas favicon):    4 to 28 December
+//   New Year theme (confetti, party hats, New Year favicon):  29 December to 2 January
+//   Gift card "Twistmas" designs on sale:                     4 to 31 December
+//   Gift card "New Year" designs on sale:                     29 December to 10 January
+// A gift card that was bought keeps its design for good, whatever the date.
+export type Theme = "xmas" | "ny" | null;
 
-export function xmasOn(now: Date = new Date()): boolean {
+function jakartaMD(now: Date): { m: number; d: number } {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", month: "numeric", day: "numeric" }).formatToParts(now);
-  const month = Number(p.find((x) => x.type === "month")?.value);
-  const day = Number(p.find((x) => x.type === "day")?.value);
-  return month === 12 && day >= XMAS_FROM_DAY;
+  return { m: Number(p.find((x) => x.type === "month")?.value), d: Number(p.find((x) => x.type === "day")?.value) };
 }
+
+export function seasonTheme(now: Date = new Date()): Theme {
+  const { m, d } = jakartaMD(now);
+  if (m === 12 && d >= 4 && d <= 28) return "xmas";
+  if ((m === 12 && d >= 29) || (m === 1 && d <= 2)) return "ny";
+  return null;
+}
+
+export const xmasCardOn = (now: Date = new Date()) => { const { m, d } = jakartaMD(now); return m === 12 && d >= 4; };
+export const nyCardOn = (now: Date = new Date()) => { const { m, d } = jakartaMD(now); return (m === 12 && d >= 29) || (m === 1 && d <= 10); };

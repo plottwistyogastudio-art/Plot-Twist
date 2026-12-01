@@ -892,3 +892,21 @@ select.admin-input { padding-right: 8px; }
 .gc-row > div { flex: 1; min-width: 0; }
 .gc-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 @media (max-width: 860px) { .gc-grid { grid-template-columns: 1fr; } .gc-sticky { position: static; order: -1; } .gc-opts { grid-template-columns: 1fr; } }
+
+/* Gift cards: New Year designs */
+.gc-ny-midnight { background: #15123b; color: #f9f6ea; }
+.gc-ny-confetti { background: #f2056f; color: #fff; }
+.gc-ny-champagne { background: #f6e9c8; color: #3b2226; border: 2px solid #e3c98a; }
+.gc-ny-confetti .gc-what { background: #0f5a3d; }
+.gc-cat { z-index: 2; }
+.gc-ny { position: absolute; z-index: 3; right: 20px; top: 18px; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.gc-ny-midnight .gc-ny { background: #f5b82e; color: #15123b; }
+.gc-ny-confetti .gc-ny { background: #f9f6ea; color: #d4005f; }
+.gc-ny-champagne .gc-ny { background: #3b2226; color: #f6e9c8; }
+.gc-sp { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.gc-sp b { position: absolute; font-weight: 400; line-height: 1; color: #f5b82e; }
+.gc-ny-champagne .gc-sp b { color: #e0a92a; }
+.gc-sp i { position: absolute; width: 9px; height: 9px; border-radius: 2px; }
+.gc-top, .gc-mid, .gc-msg { z-index: 3; }
+.gc-th.ny-midnight { background: #15123b; } .gc-th.ny-confetti { background: #f2056f; } .gc-th.ny-champagne { background: #f6e9c8; }
+.gc-sws { grid-template-columns: repeat(3, 1fr); }

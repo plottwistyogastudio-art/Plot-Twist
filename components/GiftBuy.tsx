@@ -5,8 +5,7 @@ import { authFetch, supabaseBrowser } from "@/lib/supabase";
 import { AuthForm } from "@/components/BookingFlow";
 import GiftCardArt from "@/components/GiftCardArt";
 import { formatIDR, packages } from "@/data/packages";
-import { GIFT_MESSAGE_MAX, GIFT_NAME_MAX, GIFT_PACKAGE_IDS, GIFT_STYLES, GIFT_VALID_MONTHS, type GiftStyle } from "@/data/giftcards";
-import { xmasOn } from "@/lib/season";
+import { GIFT_MESSAGE_MAX, GIFT_NAME_MAX, GIFT_PACKAGE_IDS, GIFT_STYLES, GIFT_VALID_MONTHS, styleAvailable, type GiftStyle } from "@/data/giftcards";
 
 const SIMULATE = process.env.NEXT_PUBLIC_PAYMENT_MODE === "simulate";
 const gifts = packages.filter((p) => GIFT_PACKAGE_IDS.includes(p.id));
@@ -20,7 +19,7 @@ export default function GiftBuy() {
   const [name, setName] = useState("");
   const [pkgId, setPkgId] = useState(gifts.find((p) => p.id === "pack-5")?.id ?? gifts[0].id);
   const [style, setStyle] = useState<GiftStyle>("green");
-  const [xmas, setXmas] = useState(false);
+  const [now, setNow] = useState<Date | null>(null);
   const [toName, setToName] = useState("");
   const [fromName, setFromName] = useState("");
   const [message, setMessage] = useState("");
@@ -42,11 +41,12 @@ export default function GiftBuy() {
     }
     setReady(true);
   }, []);
-  useEffect(() => { load(); setXmas(xmasOn()); }, [load]);
+  useEffect(() => { load(); setNow(new Date()); }, [load]);
 
   const pkg = gifts.find((p) => p.id === pkgId)!;
-  const styles = GIFT_STYLES.filter((s) => s.id !== "xmas" || xmas);
-  const shownStyle = style === "xmas" && !xmas ? "green" : style;
+  // Seasonal designs only show while they are on sale (see lib/season.ts); the server checks again
+  const styles = GIFT_STYLES.filter((s) => !s.season || (now !== null && styleAvailable(s.id, now)));
+  const shownStyle: GiftStyle = styles.some((s) => s.id === style) ? style : "green";
 
   // After paying: fetch the card's code and link
   const finish = useCallback(async (cardId: string, o: { toName: string; delivery: string; deliverOn: string }) => {
@@ -160,10 +160,10 @@ export default function GiftBuy() {
               ))}
             </div></div>
           <div className="gc-step"><h3><span>2</span>Pick a card</h3>
-            <div className="gc-sws">
+            <div className="gc-sws" style={{ gridTemplateColumns: `repeat(${Math.min(3, styles.length)}, 1fr)` }}>
               {styles.map((s) => (
                 <button key={s.id} type="button" className="gc-sw" aria-pressed={s.id === shownStyle} onClick={() => setStyle(s.id)}>
-                  <div className={`gc-th ${s.id}`}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={s.id === "xmas" ? "/xmas/twisty.png" : "/brand/twisty.png"} alt="" /></div>
+                  <div className={`gc-th ${s.id}`}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={s.id === "xmas" ? "/xmas/twisty.png" : s.id.startsWith("ny-") ? "/newyear/twisty.png" : "/brand/twisty.png"} alt="" /></div>
                   {s.label}{s.note && <small>{s.note}</small>}
                 </button>
               ))}

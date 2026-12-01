@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { siteUrl } from "@/lib/site";
 import { sendEmail, memberEmailEnabled } from "@/lib/email";
 import { formatIDR, packages } from "@/data/packages";
-import { GIFT_PACKAGE_IDS, GIFT_REMIND_DAYS, GIFT_VALID_MONTHS, GIFT_MESSAGE_MAX, GIFT_NAME_MAX, isGiftStyle, normaliseGiftCode } from "@/data/giftcards";
+import { GIFT_PACKAGE_IDS, GIFT_REMIND_DAYS, GIFT_VALID_MONTHS, GIFT_MESSAGE_MAX, GIFT_NAME_MAX, isGiftStyle, normaliseGiftCode, styleAvailable } from "@/data/giftcards";
 import { findPackage, packFields } from "@/lib/booking";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
@@ -31,6 +31,7 @@ export async function createGift(user: { id: string; email?: string | null }, in
   if (!toName || !fromName) return { ok: false as const, message: "Please fill in both names." };
   const message = String(input.message ?? "").trim().slice(0, GIFT_MESSAGE_MAX);
   if (!isGiftStyle(input.style)) return { ok: false as const, message: "Please choose a card." };
+  if (!styleAvailable(input.style)) return { ok: false as const, message: "That card design is not on sale right now. Please choose another one." };
   const delivery = input.delivery === "link" || input.delivery === "date" ? input.delivery : "email";
   const recipientEmail = String(input.recipientEmail ?? "").trim().toLowerCase();
   if (delivery !== "link" && !isEmail(recipientEmail)) return { ok: false as const, message: "Please enter a valid email for the receiver." };
