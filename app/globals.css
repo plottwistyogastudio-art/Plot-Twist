@@ -914,7 +914,10 @@ select.admin-input { padding-right: 8px; }
 /* Gift cards on phones: the whole card always fits the screen and scales as one piece */
 .gc-grid > * { min-width: 0; }
 @media (max-width: 860px) { .gc-grid { grid-template-columns: minmax(0, 1fr); } }
-.gc { container-type: inline-size; max-width: 100%; padding: 5cqw; }
+.gc-wrap { container-type: inline-size; width: 100%; max-width: 100%; }
+.gc-wrap-mini { width: 76px; flex: none; }
+.gc-wrap-mini .gc-mini { width: 100%; }
+.gc { max-width: 100%; padding: 5%; }
 .gc-sticky, .gc-grid { max-width: 100%; }
 @supports (width: 1cqw) {
   .gc { padding: 4.6cqw; border-radius: 4.6cqw; }
@@ -934,4 +937,4 @@ select.admin-input { padding-right: 8px; }
   .gc-sw small { font-size: 10.5px; }
   .gc-two { grid-template-columns: minmax(0, 1fr); }
 }
-.gc-mini { container-type: normal; padding: 0; }
+.gc-mini { padding: 0; }

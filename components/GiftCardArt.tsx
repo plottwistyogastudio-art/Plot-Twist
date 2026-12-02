@@ -13,6 +13,7 @@ export default function GiftCardArt({
   const logo = s === "ny-confetti" ? "/brand/logo-cream.png" : "/brand/logo-pink.png";
   const what = `${classes} ${classes === 1 ? "class" : "classes"}`;
   return (
+    <div className={`gc-wrap${mini ? " gc-wrap-mini" : ""}`}>
     <div className={`gc gc-${s}${mini ? " gc-mini" : ""}`} aria-label={`Plot Twist gift card for ${toName}, ${what}`}>
       {s === "xmas" && !mini && (
         <div className="gc-flakes" aria-hidden="true">
@@ -45,6 +46,7 @@ export default function GiftCardArt({
           {code && <div className="gc-code">{code}</div>}
         </>
       )}
+    </div>
     </div>
   );
 }
