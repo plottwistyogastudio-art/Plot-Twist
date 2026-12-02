@@ -22,10 +22,10 @@ export default function GiftReceive({ code }: { code: string }) {
     supabaseBrowser().auth.getSession().then(({ data }) => setSignedIn(!!data.session));
   }, [code]);
 
-  // Remember the code while she signs up and confirms her email, so it is added by itself afterwards
+  // Remember the code while they sign up and confirm their email, so it is added by itself afterwards
   useEffect(() => {
     if (gift?.state === "active" && signedIn === false) {
-      try { localStorage.setItem(GIFT_STORAGE_KEY, gift.code); } catch { /* storage blocked: she can type the code in My account */ }
+      try { localStorage.setItem(GIFT_STORAGE_KEY, gift.code); } catch { /* storage blocked: they can type the code in My account */ }
     }
   }, [gift, signedIn]);
 

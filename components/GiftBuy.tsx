@@ -101,7 +101,7 @@ export default function GiftBuy() {
         <div className="eyebrow">Gift sent</div>
         <h1 className="h1 h1-page">Thank you!</h1>
         <div className="gc-ok">
-          {done.delivery === "link" ? `Your gift for ${done.toName} is ready. Send her the link below.`
+          {done.delivery === "link" ? `Your gift for ${done.toName} is ready. Send them the link below.`
             : done.delivery === "date" ? `We will email ${done.toName} on ${done.deliverOn}. You can also share the link yourself.`
             : `We emailed ${done.toName}. You can also share the link yourself.`}
         </div>
@@ -170,7 +170,7 @@ export default function GiftBuy() {
             </div></div>
           <div className="gc-step"><h3><span>3</span>Make it personal</h3>
             <div className="gc-two">
-              <label className="field">To<input value={toName} maxLength={GIFT_NAME_MAX} onChange={(e) => setToName(e.target.value)} placeholder="Her name" /></label>
+              <label className="field">To<input value={toName} maxLength={GIFT_NAME_MAX} onChange={(e) => setToName(e.target.value)} placeholder="Their name" /></label>
               <label className="field">From<input value={fromName} maxLength={GIFT_NAME_MAX} onChange={(e) => setFromName(e.target.value)} placeholder="Your name" /></label>
             </div>
             <label className="field" style={{ marginTop: 12 }}>Message (optional)
@@ -179,13 +179,13 @@ export default function GiftBuy() {
             <div className="gc-cnt">{message.length}/{GIFT_MESSAGE_MAX}</div></div>
           <div className="gc-step"><h3><span>4</span>How should it arrive?</h3>
             <div className="gc-chips">
-              <button type="button" className="gc-chip" aria-pressed={delivery === "email"} onClick={() => setDelivery("email")}>Email it to her</button>
+              <button type="button" className="gc-chip" aria-pressed={delivery === "email"} onClick={() => setDelivery("email")}>Email it to them</button>
               <button type="button" className="gc-chip" aria-pressed={delivery === "link"} onClick={() => setDelivery("link")}>Give me a link (WhatsApp)</button>
               <button type="button" className="gc-chip" aria-pressed={delivery === "date"} onClick={() => setDelivery("date")}>Send on a date</button>
             </div>
             {delivery === "link"
               ? <p className="muted small">After paying you get a private link, ready to send on WhatsApp.</p>
-              : <label className="field">Her email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" /></label>}
+              : <label className="field">Their email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" /></label>}
             {delivery === "date" && <label className="field" style={{ marginTop: 12 }}>Send on<input type="date" min={todayJ()} value={deliverOn} onChange={(e) => setDeliverOn(e.target.value)} /></label>}
           </div>
 
