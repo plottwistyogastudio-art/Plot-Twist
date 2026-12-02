@@ -189,7 +189,7 @@ function AddGuest({ classKey, onDone }: { classKey: string; onDone: (msg: string
           <option value="studio">Studio mat</option>
         </select>
       </label>
-      <label className="check-row"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Send a WhatsApp confirmation now (they also get a reminder 24 hours before)</label>
+      <label className="check-row"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Send a WhatsApp confirmation now (they also get a reminder 11 hours before)</label>
       {err && <p className="flow-error" role="alert">{err}</p>}
       <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? "Adding…" : "Add to class"}</button>
       <p className="muted small">No account and no credit needed. They take a mat, can be checked in, and count in the coach fee. If the class is cancelled, they are told by WhatsApp.</p>

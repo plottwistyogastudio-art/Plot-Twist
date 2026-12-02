@@ -174,11 +174,11 @@ export function notifyClassCancelledGuest(name: string, phone: string, key: stri
   });
 }
 
-// 24-hour reminder for a guest
+// 11-hour reminder for a guest
 export async function sendGuestReminder(name: string, phone: string, key: string) {
   if (!guestMessagesOn()) return false;
   const c = await classLine(key);
-  await send(phone, `Hi ${firstName(name)}, a reminder that you are booked for ${c.name} on ${c.when}${c.teacher ? ` with ${c.teacher}` : ""}, about 24 hours from now.\nPlease arrive 10 minutes early. If you can't make it, reply to this message at least ${CANCEL_HOURS} hours before class.${SIGN}`);
+  await send(phone, `Hi ${firstName(name)}, a reminder that you are booked for ${c.name} on ${c.when}${c.teacher ? ` with ${c.teacher}` : ""}, about 11 hours from now.\nPlease arrive 10 minutes early. If you can't make it, please reply to this message so someone else can join (the credit is not returned within ${CANCEL_HOURS} hours of class).${SIGN}`);
   return true;
 }
 
@@ -191,13 +191,13 @@ export function notifyPurchase(userId: string, pkgName: string, classes: number,
   });
 }
 
-// For the 24-hour reminder
+// For the 11-hour reminder
 export async function sendReminder(userId: string, key: string) {
   const wa = waEnabled() && process.env.WA_MEMBER_MESSAGES !== "off";
   if (!wa && !memberEmailEnabled()) return false;
   const c = await classLine(key);
   const m = await member(userId);
-  const text = `Hi ${m.name.split(" ")[0]}, a reminder that you are booked for ${c.name} on ${c.when}${c.teacher ? ` with ${c.teacher}` : ""}, about 24 hours from now.\nPlease arrive 10 minutes early. If you cannot make it, ${c.free ? "cancel so someone else can join." : `cancel up to ${CANCEL_HOURS} hours before class to keep your credit.`}${SIGN}`;
+  const text = `Hi ${m.name.split(" ")[0]}, a reminder that you are booked for ${c.name} on ${c.when}${c.teacher ? ` with ${c.teacher}` : ""}, about 11 hours from now.\nPlease arrive 10 minutes early. If you cannot make it, ${c.free ? "please cancel so someone else can join." : `please cancel so someone else can join (the credit is not returned within ${CANCEL_HOURS} hours of class).`}${SIGN}`;
   let sent = false;
   if (memberEmailEnabled() && m.email) { await sendEmail(m.email, `Reminder: ${c.name}, ${c.when}`, text, { toMember: true }); sent = true; }
   if (wa && m.whatsapp) { await send(m.whatsapp, text); sent = true; }

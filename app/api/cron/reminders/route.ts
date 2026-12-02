@@ -4,10 +4,10 @@ import { classStart } from "@/lib/booking-shared";
 import { processGiftCron } from "@/lib/giftcards";
 import { notifyEnabled, sendReminder, sendGuestReminder } from "@/lib/notify";
 
-// Sends each member a reminder (email, and WhatsApp when connected) 24 hours before their class.
+// Sends each member a reminder (email, and WhatsApp when connected) 11 hours before their class.
 // Call it every 10-15 minutes from an external scheduler (cron-job.org, free), with the header
 //   Authorization: Bearer <CRON_SECRET>      (or, if the scheduler cannot set headers: ?secret=<CRON_SECRET>)
-const REMIND_HOURS = 24;
+const REMIND_HOURS = 11;
 
 // "YYYY-MM-DD_HH:MM" in Jakarta time (UTC+7), the same format as booking class keys
 const jakartaKey = (ms: number) => {
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 
   const now = Date.now();
   const db = supabaseAdmin();
-  // Classes that start within the next 24 hours and have not been reminded yet
+  // Classes that start within the next 11 hours and have not been reminded yet
   const { data: rows } = await db.from("bookings")
     .select("id, user_id, class_key, created_at, guest_name, guest_whatsapp")
     .eq("status", "booked").is("reminded_at", null)
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
 
   let sent = 0;
   for (const r of rows ?? []) {
-    // Booked less than 24 hours before class: they just got a confirmation, no reminder needed
+    // Booked less than 11 hours before class: they just got a confirmation, no reminder needed
     if (new Date(r.created_at).getTime() > classStart(r.class_key).getTime() - REMIND_HOURS * 3600_000) continue;
     // Claim first so a retry never sends it twice
     const { data: claimed } = await db.from("bookings").update({ reminded_at: new Date().toISOString() })
