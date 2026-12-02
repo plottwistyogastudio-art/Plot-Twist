@@ -168,8 +168,8 @@ export const grandOpening: Pkg[] = [
   },
 ];
 
-// Twistmas (Christmas promo): on sale 3 to 31 December 2026 (Jakarta time). The dates are not shown on the website.
-export const TWISTMAS_STARTS_AT = "2026-12-03T00:00:00+07:00";
+// Twistmas (Christmas promo): on sale 4 to 31 December 2026 (Jakarta time). The dates are not shown on the website.
+export const TWISTMAS_STARTS_AT = "2026-12-04T00:00:00+07:00";
 export const TWISTMAS_ENDS_AT = "2026-12-31T23:59:59+07:00";
 export const twistmasOpen = () => {
   const now = Date.now();

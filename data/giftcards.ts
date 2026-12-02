@@ -9,7 +9,7 @@ export const GIFT_NAME_MAX = 24;
 
 import { nyCardOn, xmasCardOn } from "@/lib/season";
 
-// Card designs. "xmas" is on sale 3 to 31 December, the "ny-" designs 29 December to 10 January (see lib/season.ts).
+// Card designs. "xmas" is on sale 4 to 31 December, the "ny-" designs 29 December to 10 January (see lib/season.ts).
 // A card that was already bought keeps its design for good.
 export type GiftStyle = "green" | "beige" | "xmas" | "ny-midnight" | "ny-confetti" | "ny-champagne";
 export const GIFT_STYLES: { id: GiftStyle; label: string; note?: string; season?: "xmas" | "ny" }[] = [
