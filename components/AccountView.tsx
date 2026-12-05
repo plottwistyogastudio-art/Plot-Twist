@@ -353,6 +353,82 @@ function GiftsBlock({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+type LeaveInfo = { leave: { start: string; end: string; days: number; endedEarly: boolean } | null; from: string; to: string; minDays: number; today: string; open: boolean };
+const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// Holiday leave: pause packages for a stretch of days between 10 Dec and 10 Jan
+function LeaveBlock({ onChanged }: { onChanged: () => void }) {
+  const [info, setInfo] = useState<LeaveInfo | null>(null);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [sure, setSure] = useState(false);
+  const loadLeave = useCallback(async () => {
+    const r = await authFetch("/api/leave");
+    if (r.ok) setInfo(await r.json());
+  }, []);
+  useEffect(() => { loadLeave(); }, [loadLeave]);
+  if (!info || !info.open) return null;
+  const l = info.leave;
+  const over = !!l && info.today > l.end;
+  const running = !!l && !over && info.today >= l.start;
+  const minStart = info.today > info.from ? info.today : info.from;
+  const nights = start && end && end >= start ? Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1 : 0;
+  async function pause() {
+    setBusy(true); setNote("");
+    const r = await authFetch("/api/leave", { method: "POST", body: JSON.stringify({ start, end }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) { setNote(j.packs > 0 ? `Done. ${j.packs === 1 ? "Your package is" : "Your packages are"} paused and the expiry date moved ${j.leave.days} days later.` : "Done. You have no running package to pause, but classes are blocked on those dates."); setStart(""); setEnd(""); loadLeave(); onChanged(); }
+    else setNote(j.error ?? "Could not pause.");
+  }
+  async function endIt() {
+    setBusy(true); setNote("");
+    const r = await authFetch("/api/leave", { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false); setSure(false);
+    if (r.ok) { setNote(j.removed ? "Leave cancelled." : "Leave ended. You can book again."); loadLeave(); onChanged(); }
+    else setNote(j.error ?? "Could not end the leave.");
+  }
+  return (
+    <>
+      <h2 className="h3">Holiday leave</h2>
+      <div className="flow-card">
+        {!l && (
+          <>
+            <div className="card-title">Going away? Pause your package.</div>
+            <div className="muted small">Pick any {info.minDays}+ days between {fmtDay(info.from)} and {fmtDay(info.to)}. Your package expiry moves later by the same number of days. You can't book classes while paused, and you can use it once.</div>
+            <div className="gc-two" style={{ marginTop: 12 }}>
+              <label className="gc-step">From<input className="gc-area" type="date" style={{ height: 48 }} min={minStart} max={info.to} value={start} onChange={(e) => { setStart(e.target.value); if (end && e.target.value > end) setEnd(""); }} /></label>
+              <label className="gc-step">Until<input className="gc-area" type="date" style={{ height: 48 }} min={start || minStart} max={info.to} value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+            </div>
+            {nights > 0 && <p className="muted small">{nights} days{nights < info.minDays ? ` (minimum ${info.minDays})` : ""}</p>}
+            <div className="gc-actions"><button className="btn btn-primary" onClick={pause} disabled={busy || nights < info.minDays}>{busy ? "Pausing…" : "Pause my packages"}</button></div>
+          </>
+        )}
+        {l && (
+          <div className="flow-row">
+            <div>
+              <div className="card-title">{over ? "Leave finished" : running ? "You are on leave" : "Leave planned"}: {fmtDay(l.start)} to {fmtDay(l.end)}</div>
+              <div className="muted small">{over ? "Welcome back! Your package is running again." : running ? "Your packages are paused. Classes in these dates can't be booked." : "Your packages are paused from the start date and the expiry date already includes these days."}</div>
+              {!over && !sure && <button className="text-link forgot" onClick={() => setSure(true)}>{running ? "End my leave now" : "Cancel my leave"}</button>}
+              {!over && sure && (
+                <div style={{ marginTop: 8 }}>
+                  <span className="muted small">{running ? "End it today? Unused leave days come off your expiry date." : "Cancel it? Your expiry dates go back."} </span>
+                  <button className="text-link forgot" onClick={endIt} disabled={busy}>Yes</button> · <button className="text-link forgot" onClick={() => setSure(false)}>No</button>
+                </div>
+              )}
+            </div>
+            <span className={running ? "chip chip-pink" : "chip"}>{over ? "Done" : running ? "Paused" : "Planned"}</span>
+          </div>
+        )}
+        {note && <p className="flow-note" role="status">{note}</p>}
+      </div>
+    </>
+  );
+}
+
 function PackagesView({ me, hist, onChanged }: { me: Me; hist: History | null; onChanged: () => void }) {
   const past = (hist?.packs ?? []).filter((p) => packStatus(p) !== "Active");
   return (
@@ -362,6 +438,7 @@ function PackagesView({ me, hist, onChanged }: { me: Me; hist: History | null; o
         {me.packs.length === 0 && <div className="muted small">No active package. Buy one to start booking.</div>}
         <Link href="/packages" className="text-link">Buy a package</Link>
       </div>
+      <LeaveBlock onChanged={onChanged} />
       {me.packs.map((p) => (
         <div key={p.id} className="flow-card">
           <div className="flow-row">

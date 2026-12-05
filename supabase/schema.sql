@@ -198,3 +198,14 @@ alter table orders add column if not exists gift_card_id uuid;
 alter table gift_cards drop constraint if exists gift_cards_style_check;
 alter table gift_cards add constraint gift_cards_style_check
   check (style in ('green','beige','xmas','ny-midnight','ny-confetti','ny-champagne'));
+
+-- ---- Holiday leave (safe to run more than once) ----
+create table if not exists leaves (
+  user_id uuid primary key references auth.users on delete cascade,
+  start_date date not null,
+  end_date date not null,
+  ext jsonb not null default '{}',   -- pack id -> days its expiry was pushed later
+  ended_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table leaves enable row level security;

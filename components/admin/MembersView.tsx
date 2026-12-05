@@ -6,7 +6,10 @@ import { formatFullDay, parseISO } from "@/lib/dates";
 import { formatIDR } from "@/data/packages";
 import { packLabel } from "@/lib/booking-shared";
 
-type Member = { id: string; full_name: string | null; email: string | null; whatsapp: string | null; summary: string };
+type LeaveRow = { id: string; name: string; start: string; end: string; state: "on" | "planned" };
+type Member = { id: string; full_name: string | null; email: string | null; whatsapp: string | null; summary: string; leave?: { start: string; end: string; state: "on" | "planned" } | null };
+type PointsInfo = { balance: number; earned: number; expiresAt: string | null; year: number; yearPoints: number; tier: { name: string; multiplier: number; validUntil: string | null }; next: { name: string; toGo: number } | null; perCredit: number };
+const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 type Pack = { id: string; package_id: string; total: number; remaining: number; expires_at: string | null; valid_days: number | null };
 type Detail = {
   profile: { id: string; full_name: string | null; email: string | null; whatsapp: string | null; birthdate: string | null; created_at: string; marketing_opt_in: boolean };
@@ -14,6 +17,8 @@ type Detail = {
   bookings: { id: string; class_key: string; status: string; created_at: string }[];
   orders: { id: string; package_id: string; amount: number; status: string; created_at: string }[];
   adjustments: { id: string; delta: number; reason: string; admin_email: string | null; created_at: string }[];
+  leave: { start: string; end: string; days: number; endedEarly: boolean } | null;
+  points: PointsInfo | null;
 };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -21,14 +26,17 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day
 export default function MembersView() {
   const [q, setQ] = useState("");
   const [list, setList] = useState<Member[]>([]);
+  const [leaves, setLeaves] = useState<LeaveRow[]>([]);
   const [sel, setSel] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(async () => {
       const r = await authFetch(`/api/admin/members?q=${encodeURIComponent(q)}`);
       if (r.ok) {
-        const m = (await r.json()).members as Member[];
+        const j = await r.json();
+        const m = j.members as Member[];
         setList(m);
+        setLeaves((j.leaves ?? []) as LeaveRow[]);
         setSel((s) => s ?? m[0]?.id ?? null);
       }
     }, 250);
@@ -40,9 +48,20 @@ export default function MembersView() {
       <div className="admin-panel admin-list">
         <h1 className="admin-title small-title">Members</h1>
         <label className="field"><span className="sr-only">Search</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or WhatsApp" /></label>
+        {leaves.length > 0 && (
+          <div className="admin-panel" style={{ marginBottom: 10 }}>
+            <b>On holiday leave ({leaves.length})</b>
+            {leaves.map((l) => (
+              <button key={l.id} className="admin-member" onClick={() => setSel(l.id)}>
+                <b>{l.name}</b>
+                <span className="muted small">{l.state === "on" ? "On leave now" : "Planned"} · {fmtDay(l.start)} to {fmtDay(l.end)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {list.map((m) => (
           <button key={m.id} className={`admin-member ${sel === m.id ? "is-on" : ""}`} onClick={() => setSel(m.id)}>
-            <b>{m.full_name ?? m.email ?? "Member"}</b>
+            <b>{m.full_name ?? m.email ?? "Member"}{m.leave ? <span className="chip" style={{ marginLeft: 8 }}>{m.leave.state === "on" ? "On leave" : "Leave planned"}</span> : null}</b>
             <span className="muted small">{m.summary}</span>
           </button>
         ))}
@@ -108,6 +127,21 @@ function MemberDetail({ id }: { id: string }) {
               {p.expires_at ? ` · until ${fmtDate(p.expires_at)}` : " · starts at first booking"}
             </div>
           ))}
+        </div>
+        <div className="admin-stat grow">
+          <div className="eyebrow muted">Points</div>
+          {d.points ? (
+            <>
+              <div className="admin-stat-v">{d.points.balance} pts</div>
+              <div className="muted small">{d.points.tier.name} · ×{d.points.tier.multiplier} per purchase{d.points.tier.validUntil ? ` · until ${fmtDate(`${d.points.tier.validUntil}T00:00:00Z`)}` : ""}</div>
+              <div className="muted small">{d.points.yearPoints} earned in {d.points.year}{d.points.next ? ` · ${d.points.next.toGo} to ${d.points.next.name}` : " · top tier"}</div>
+              <div className="muted small">{d.points.earned} earned in total{d.points.expiresAt ? ` · balance resets ${fmtDate(d.points.expiresAt)} if no package is bought` : ""}</div>
+            </>
+          ) : <div className="muted small">Points not available.</div>}
+          <div className="eyebrow muted" style={{ marginTop: 12 }}>Holiday leave</div>
+          {d.leave ? (
+            <div className="muted small">{d.leave.endedEarly ? "Ended early" : new Date().toISOString().slice(0, 10) > d.leave.end ? "Finished" : "Set"}: {fmtDay(d.leave.start)} to {fmtDay(d.leave.end)} ({d.leave.days} days)</div>
+          ) : <div className="muted small">No leave.</div>}
         </div>
         <div className="admin-panel admin-adjust">
           <b>Adjust credits</b>

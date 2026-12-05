@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, forbidden } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase";
+import { getLeave } from "@/lib/leave";
+import { getPoints } from "@/lib/points";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await requireAdmin(req))) return forbidden();
@@ -14,5 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     db.from("credit_adjustments").select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
   if (!profile) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ profile, packs, bookings, orders, adjustments });
+  const leave = await getLeave(id).catch(() => null);
+  const pts = await getPoints(id).catch(() => null);
+  const points = pts ? { balance: pts.balance, earned: pts.earned, expiresAt: pts.expiresAt, year: pts.year, yearPoints: pts.yearPoints, tier: pts.tier, next: pts.next, perCredit: pts.perCredit } : null;
+  return NextResponse.json({ profile, packs, bookings, orders, adjustments, leave, points });
 }

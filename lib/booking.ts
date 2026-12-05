@@ -6,6 +6,7 @@ import { CANCEL_HOURS, findClass as findClassIn, classStart } from "@/lib/bookin
 import { getConfig, saveConfig } from "@/lib/config";
 import { qualifyReferral } from "@/lib/referral";
 import { activateGift } from "@/lib/giftcards";
+import { onLeaveOn } from "@/lib/leave";
 import { notifyBooked, notifyCancelled, notifyClassCancelled, notifyClassCancelledStudio, notifyPurchase, normalisePhone, notifyGuestBooked, notifyGuestCancelled, notifyClassCancelledGuest } from "@/lib/notify";
 export { CANCEL_HOURS, classStart };
 
@@ -107,6 +108,9 @@ export async function bookClass(userId: string, key: string): Promise<BookResult
   const { data: existing } = await db
     .from("bookings").select("id").eq("user_id", userId).eq("class_key", key).in("status", ["booked", "waitlist"]).limit(1);
   if (existing?.length) return { status: "error", message: "You already have a spot in this class." };
+  // Holiday leave: packages are paused, so no booking on those dates
+  const leave = await onLeaveOn(userId, cls.iso);
+  if (leave) return { status: "error", message: `Your packages are paused from ${leave.start} to ${leave.end}. End your leave in Account > Packages to book this class.` };
 
   // Free (0 credit) classes: any signed-in member can book, no credit is used.
   const free = !!cls.session.free;
