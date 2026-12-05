@@ -23,7 +23,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     const opening = parseISO(OPENING_DATE);
     const now = today();
     const from = now < opening ? opening : now;
-    const end = addDays(startOfWeek(opening), WEEKS_AHEAD * 7);
+    const end = addDays(startOfWeek(from), (WEEKS_AHEAD + 1) * 7);
     const rows: { iso: string; date: Date; time: string; name: string; type: string; duration: string; level: string }[] = [];
     for (let d = from; d < end; d = addDays(d, 1)) {
       for (const c of getClasses(d, config)) {

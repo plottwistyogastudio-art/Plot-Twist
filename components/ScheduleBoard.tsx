@@ -20,6 +20,10 @@ const firstWeek = startOfWeek(opening); // Monday of the opening week
 
 export default function ScheduleBoard({ config }: { config: SiteConfig }) {
   const [week, setWeek] = useState(0); // 0 = opening week
+  const [base, setBase] = useState(0);   // the visitor's current week: browsing runs from here to base + WEEKS_AHEAD
+  const [ready, setReady] = useState(false);
+  const [dir, setDir] = useState<"next" | "prev">("next");
+  const [touch, setTouch] = useState<{ x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<string>(OPENING_DATE);
   const [type, setType] = useState<(typeof typeFilters)[number]>("All");
 
@@ -45,22 +49,38 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
     const now = today();
     const start = now < opening ? opening : now;
     const w = Math.floor((startOfWeek(start).getTime() - firstWeek.getTime()) / (7 * 86400000));
-    if (w >= 0 && w < WEEKS_AHEAD) {
-      setWeek(w);
-      setSelected(toISO(start));
-    }
+    const b = Math.max(0, w);
+    setBase(b);
+    setWeek(b);
+    setSelected(toISO(start));
+    setReady(true);
   }, []);
 
   const weekStart = addDays(firstWeek, week * 7);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
+  const lastWeek = base + WEEKS_AHEAD;
+
   function goToWeek(next: number) {
-    if (next < 0 || next >= WEEKS_AHEAD) return;
+    if (next < base || next > lastWeek) return;
     const start = addDays(firstWeek, next * 7);
-    // select the first open day of that week
-    const firstOpen = Array.from({ length: 7 }, (_, i) => addDays(start, i)).find((d) => d >= opening)!;
+    // select today when going back to the current week, otherwise the first open day of that week
+    const from = next === base ? (today() < opening ? opening : today()) : opening;
+    const firstOpen = Array.from({ length: 7 }, (_, i) => addDays(start, i)).find((d) => d >= from)!;
+    setDir(next > week ? "next" : "prev");
     setWeek(next);
     setSelected(toISO(firstOpen));
+  }
+
+  // Swipe left = next week, swipe right = previous week (mostly horizontal drags only)
+  function onTouchEnd(e: React.TouchEvent) {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    setTouch(null);
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    goToWeek(dx < 0 ? week + 1 : week - 1);
   }
 
   const selectedDate = parseISO(selected);
@@ -76,7 +96,7 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
           type="button"
           className="week-arrow"
           onClick={() => goToWeek(week - 1)}
-          disabled={week === 0}
+          disabled={week <= base}
           aria-label="Previous week"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -90,7 +110,7 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
           type="button"
           className="week-arrow"
           onClick={() => goToWeek(week + 1)}
-          disabled={week >= WEEKS_AHEAD - 1}
+          disabled={week >= lastWeek}
           aria-label="Next week"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -99,7 +119,18 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
         </button>
       </div>
 
-      <div className="day-row" role="group" aria-label="Day">
+      <div className="week-dots" aria-hidden="true">
+        {Array.from({ length: WEEKS_AHEAD + 1 }, (_, i) => (
+          <span key={i} className={base + i === week ? "is-on" : ""} />
+        ))}
+      </div>
+
+      <div
+        className={`swipe-area ${ready ? "" : "is-wait"}`}
+        onTouchStart={(e) => setTouch({ x: e.touches[0].clientX, y: e.touches[0].clientY })}
+        onTouchEnd={onTouchEnd}
+      >
+      <div className={`day-row week-slide-${dir}`} key={week} role="group" aria-label="Day">
         {weekDays.map((d) => {
           const iso = toISO(d);
           const closed = d < opening;
@@ -176,6 +207,7 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
               : "No classes match this filter on this day. Try another day or class type."}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
