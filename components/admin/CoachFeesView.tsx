@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/supabase";
 import { formatIDR } from "@/data/packages";
 import { MONTHS } from "@/lib/dates";
+import { saveXlsx, type Cell } from "@/lib/xlsx";
 
 type Rate = { mode: "flat" | "percent"; base: number; perHead: number; threshold: number; percent: number };
 type FeeClass = {
@@ -88,48 +89,43 @@ export default function CoachFeesView() {
     post({ action: "override", key: c.key, amount: t === "" ? null : t.replace(/[^\d]/g, "") }, t === "" ? "Back to the coach's rate." : "Fee changed for this class.");
   }
 
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  function saveCsv(lines: string[], filename: string) {
-    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
   // One coach, one month: a statement the coach can be given or kept for payment records
   function downloadCoach(c: Coach) {
     if (!data) return;
     const slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "coach";
-    const lines = [
-      [`Coach fees: ${c.name}`].map(esc).join(","),
-      [`Month: ${label(data.month)}`].map(esc).join(","),
-      [`Rate: ${rateText(c.rate)}`].map(esc).join(","),
-      [`People counted by: ${data.basis === "checked" ? "checked in" : "booked"}`].map(esc).join(","),
-      "",
-      ["Date", "Day", "Time", "Class", "Type", "Booked", "People (fee)", "Fee (IDR)", "Note"].map(esc).join(","),
+    const rows: Cell[][] = [
+      [`Coach fees: ${c.name}`],
+      [`Month: ${label(data.month)}`],
+      [`Rate: ${rateText(c.rate)}`],
+      [`People counted by: ${data.basis === "checked" ? "checked in" : "booked"}`],
+      [],
+      ["Date", "Day", "Time", "Class", "Type", "Booked", "People (fee)", "Fee (IDR)", "Note"],
     ];
     for (const k of c.classes) {
       const note = [k.peopleEdited ? "people edited" : "", k.manual ? "manual fee" : "", k.substitute ? "cover" : ""].filter(Boolean).join(", ");
-      lines.push([k.date, k.weekday, k.time, k.name, k.type, k.booked, k.people, k.fee, note].map(esc).join(","));
+      rows.push([k.date, k.weekday, k.time, k.name, k.type, k.booked, k.people, k.fee, note]);
     }
-    lines.push(["TOTAL", "", "", `${c.totals.classes} classes`, "", c.totals.booked, c.totals.people, c.totals.fee, ""].map(esc).join(","));
-    saveCsv(lines, `coach-fees-${slug}-${data.month}.csv`);
+    rows.push(["TOTAL", "", "", `${c.totals.classes} classes`, "", c.totals.booked, c.totals.people, c.totals.fee, ""]);
+    saveXlsx(rows, `coach-fees-${slug}-${data.month}.xlsx`, {
+      name: "Coach fees", widths: [14, 12, 8, 26, 12, 9, 13, 14, 22],
+      bold: [0, rows.length - 1], head: [5],
+    });
   }
 
-  function downloadCsv() {
+  function downloadAll() {
     if (!data) return;
-    const lines = [["Coach", "Date", "Day", "Time", "Class", "Booked", "People (fee)", "Fee (IDR)", "Note"].map(esc).join(",")];
+    const rows: Cell[][] = [["Coach", "Date", "Day", "Time", "Class", "Booked", "People (fee)", "Fee (IDR)", "Note"]];
+    const bold: number[] = [];
     for (const c of data.coaches) {
       for (const k of c.classes) {
         const note = [k.peopleEdited ? "people edited" : "", k.manual ? "manual fee" : "", k.substitute ? "cover" : ""].filter(Boolean).join(", ");
-        lines.push([c.name, k.date, k.weekday, k.time, k.name, k.booked, k.people, k.fee, note].map(esc).join(","));
+        rows.push([c.name, k.date, k.weekday, k.time, k.name, k.booked, k.people, k.fee, note]);
       }
-      if (c.classes.length) lines.push([`${c.name} TOTAL`, "", "", "", `${c.totals.classes} classes`, c.totals.booked, c.totals.people, c.totals.fee, rateText(c.rate)].map(esc).join(","));
+      if (c.classes.length) { bold.push(rows.length); rows.push([`${c.name} TOTAL`, "", "", "", `${c.totals.classes} classes`, c.totals.booked, c.totals.people, c.totals.fee, rateText(c.rate)]); }
     }
-    lines.push(["ALL COACHES TOTAL", "", "", "", `${data.totals.classes} classes`, data.totals.booked, data.totals.people, data.totals.fee, ""].map(esc).join(","));
-    saveCsv(lines, `coach-fees-${data.month}.csv`);
+    bold.push(rows.length);
+    rows.push(["ALL COACHES TOTAL", "", "", "", `${data.totals.classes} classes`, data.totals.booked, data.totals.people, data.totals.fee, ""]);
+    saveXlsx(rows, `coach-fees-${data.month}.xlsx`, { name: "Coach fees", widths: [22, 14, 12, 8, 26, 9, 13, 14, 22], bold, head: [0] });
   }
 
   return (
@@ -140,7 +136,7 @@ export default function CoachFeesView() {
           <button className="btn btn-outline btn-sm" disabled={month <= FIRST_MONTH} onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">←</button>
           <b className="fee-month">{label(month)}</b>
           <button className="btn btn-outline btn-sm" disabled={month >= jakartaMonth()} onClick={() => setMonth(shift(month, 1))} aria-label="Next month">→</button>
-          <button className="btn btn-outline btn-sm" onClick={downloadCsv} disabled={!data}>Download all coaches</button>
+          <button className="btn btn-outline btn-sm" onClick={downloadAll} disabled={!data}>Download all coaches</button>
           <button className="btn btn-outline btn-sm" disabled={!data} onClick={() => {
             if (window.confirm(`Re-read ${label(month)} from the timetable as it is now? Classes that already ran are taken from the current weekly timetable again. Fixes you made with “Change coach”, “Edit people” and “Edit fee” stay.`)) post({ action: "refresh", month }, "Classes refreshed from the timetable.");
           }}>Refresh from timetable</button>
@@ -241,7 +237,7 @@ export default function CoachFeesView() {
                 {c.classes.length > 0 && (
                   <div className="fee-actions">
                     <button className="text-link fee-toggle" onClick={() => setOpen({ ...open, [c.id]: !show })}>{show ? "Hide classes" : "Show classes"}</button>
-                    <button className="btn btn-outline btn-sm" onClick={() => downloadCoach(c)}>Download {label(data.month)} (CSV)</button>
+                    <button className="btn btn-outline btn-sm" onClick={() => downloadCoach(c)}>Download {label(data.month)} (Excel)</button>
                   </div>
                 )}
 

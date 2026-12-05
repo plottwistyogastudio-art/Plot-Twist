@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/supabase";
 import { MONTHS, WEEKDAYS_SHORT, parseISO } from "@/lib/dates";
+import { saveXlsx, type Cell } from "@/lib/xlsx";
 
 const CATEGORIES = ["Rent", "Salaries", "Utilities", "Marketing", "Supplies", "Equipment", "Payment fees", "Other"];
 type Day = { date: string; orders: number; income: number; coachFees: number; other: number };
@@ -22,7 +23,6 @@ const shift = (ym: string, by: number) => { const [y, m] = ym.split("-").map(Num
 const label = (ym: string) => `${MONTHS[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
 const idr = (n: number) => (n < 0 ? "-" : "") + "IDR " + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const dayLabel = (iso: string) => `${WEEKDAYS_SHORT[parseISO(iso).getUTCDay()]} ${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
-const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 export default function FinanceView() {
   const [month, setMonth] = useState(jakartaMonth());
@@ -63,18 +63,18 @@ export default function FinanceView() {
 
   function downloadCsv() {
     if (!data) return;
-    const lines = [["Date", "Orders", "Income (IDR)", "Coach fees (IDR)", "Other expenses (IDR)", "Net (IDR)"].map(esc).join(",")];
-    for (const d of data.days) lines.push([d.date, d.orders, d.income, d.coachFees, d.other, d.income - d.coachFees - d.other].map(esc).join(","));
+    const rows: Cell[][] = [["Date", "Orders", "Income (IDR)", "Coach fees (IDR)", "Other expenses (IDR)", "Net (IDR)"]];
+    for (const d of data.days) rows.push([d.date, d.orders, d.income, d.coachFees, d.other, d.income - d.coachFees - d.other]);
     const t = data.totals;
-    lines.push(["TOTAL", t.orders, t.income, t.coachFees, t.other, t.net].map(esc).join(","));
-    lines.push("", ["Other expenses"].map(esc).join(","), ["Date", "Category", "Note", "Amount (IDR)"].map(esc).join(","));
-    for (const x of data.expenses) lines.push([x.date, x.category, x.note, x.amount].map(esc).join(","));
-    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `finance-${data.month}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const totalRow = rows.length;
+    rows.push(["TOTAL", t.orders, t.income, t.coachFees, t.other, t.net]);
+    rows.push([]);
+    const titleRow = rows.length;
+    rows.push(["Other expenses"]);
+    const headRow = rows.length;
+    rows.push(["Date", "Category", "Note", "Amount (IDR)"]);
+    for (const x of data.expenses) rows.push([x.date, x.category, x.note, x.amount]);
+    saveXlsx(rows, `finance-${data.month}.xlsx`, { name: "Finance", widths: [14, 14, 24, 18, 22, 14], bold: [totalRow, titleRow], head: [0, headRow] });
   }
 
   return (
@@ -85,7 +85,7 @@ export default function FinanceView() {
           <button className="btn btn-outline btn-sm" disabled={month <= FIRST_MONTH} onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">←</button>
           <b className="fee-month">{label(month)}</b>
           <button className="btn btn-outline btn-sm" disabled={month >= jakartaMonth()} onClick={() => setMonth(shift(month, 1))} aria-label="Next month">→</button>
-          <button className="btn btn-outline btn-sm" onClick={downloadCsv} disabled={!data}>Download month</button>
+          <button className="btn btn-outline btn-sm" onClick={downloadCsv} disabled={!data}>Download month (Excel)</button>
         </div>
       </div>
       {msg && <p className="flow-note" role="status">{msg}</p>}
