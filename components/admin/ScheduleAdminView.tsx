@@ -209,10 +209,28 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
     ...Object.keys(cfg.extraClasses).filter((d) => cfg.extraClasses[d].length),
     ...Object.keys(cfg.substitutes).map((k) => k.slice(0, 10)),
   ])].sort();
+  const todayISO = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const upcoming = exceptionDates.filter((d) => d >= todayISO);
 
   return (
-    <div className="admin-cols">
-      <div className="admin-panel grow">
+    <div className="admin-panel">
+        {upcoming.length > 0 && (
+          <div className="dates-upcoming">
+            <h3 className="card-title">Coming up (closed days, one-offs, subs)</h3>
+            <div className="chip-row chip-row-sm">
+              {upcoming.map((d) => {
+                const cover = Object.keys(cfg.substitutes).filter((k) => k.startsWith(d)).length;
+                const extra = cfg.extraClasses[d]?.length ?? 0;
+                const what = [cfg.closedDates.includes(d) && "Closed", extra > 0 && `${extra} one-off`, cover > 0 && `${cover} sub`].filter(Boolean).join(" · ");
+                return (
+                  <button key={d} type="button" className={`chip chip-type ${d === date ? "is-on" : ""}`} onClick={() => setDate(d)}>
+                    {formatFullDay(parseISO(d))} · {what}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <label className="field">
           <span>Pick a date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -274,25 +292,6 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
             )}
           </>
         )}
-      </div>
-
-      <div className="admin-panel admin-aside">
-        <h3 className="card-title">Dates with changes</h3>
-        {exceptionDates.length === 0 && <p className="muted small">None yet.</p>}
-        {exceptionDates.map((d) => {
-          const cover = Object.keys(cfg.substitutes).filter((k) => k.startsWith(d)).length;
-          const extra = cfg.extraClasses[d]?.length ?? 0;
-          return (
-            <button key={d} className={`admin-member ${d === date ? "is-on" : ""}`} onClick={() => setDate(d)}>
-              <b>{formatFullDay(parseISO(d))}</b>
-              <span className="muted small">
-                {[cfg.closedDates.includes(d) && "Closed", extra > 0 && `${extra} one-off`, cover > 0 && `${cover} sub`].filter(Boolean).join(" · ")}
-              </span>
-            </button>
-          );
-        })}
-        <p className="muted small admin-gap">Closing a day or removing a class that already has bookings is blocked. Cancel those bookings from the class roster first.</p>
-      </div>
     </div>
   );
 }
