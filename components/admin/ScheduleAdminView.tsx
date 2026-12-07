@@ -15,7 +15,7 @@ type Conflict = { key: string; label: string; count: number };
 export default function ScheduleAdminView() {
   const [cfg, setCfg] = useState<SiteConfig | null>(null);
   const [saved, setSaved] = useState("");
-  const [tab, setTab] = useState<"week" | "teachers" | "dates">("week");
+  const [tab, setTab] = useState<"week" | "dates">("week");
   const [day, setDay] = useState(1);
   const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -75,13 +75,13 @@ export default function ScheduleAdminView() {
       <div className="admin-head">
         <div>
           <h1 className="admin-title">Schedule</h1>
-          <p className="muted">Weekly classes, teachers and special dates. Changes appear on the website as soon as you save.</p>
+          <p className="muted">Weekly classes and special dates. Coach profiles are on the Coaches page. Changes appear on the website as soon as you save.</p>
         </div>
       </div>
 
       <div className="save-bar">
         <div className="seg seg-3" role="tablist">
-          {([["week", "Weekly classes"], ["teachers", "Teachers"], ["dates", "Special dates"]] as const).map(([k, label]) => (
+          {([["week", "Weekly classes"], ["dates", "Special dates"]] as const).map(([k, label]) => (
             <button key={k} className={tab === k ? "is-on" : ""} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
@@ -159,99 +159,8 @@ export default function ScheduleAdminView() {
         </div>
       )}
 
-      {tab === "teachers" && (
-        <div className="admin-panel">
-          {cfg.teachers.map((t, i) => {
-            const used = cfg.week.flat().filter((s) => s.teacherId === t.id).length;
-            return (
-              <div key={t.id} className="teacher-edit">
-                <div className="teacher-edit-fields">
-                  <input className="admin-input" value={t.name} placeholder="Name" aria-label="Teacher name" onChange={(e) => edit((n) => { n.teachers[i].name = e.target.value; })} />
-                  <div className="teacher-edit-two">
-                    <input className="admin-input" value={t.title ?? ""} placeholder="Certification, e.g. CYT 200H" aria-label="Certification" onChange={(e) => edit((n) => { n.teachers[i].title = e.target.value; })} />
-                    <input className="admin-input" value={t.styles} placeholder="Styles, e.g. Vinyasa · Slow Flow" aria-label="Styles" onChange={(e) => edit((n) => { n.teachers[i].styles = e.target.value; })} />
-                  </div>
-                  <textarea className="admin-input" value={t.bio} placeholder="Short bio (shown on the teacher cards)" aria-label="Short bio" rows={4} onChange={(e) => edit((n) => { n.teachers[i].bio = e.target.value; })} />
-                  <input className="admin-input" value={t.quote ?? ""} placeholder="Teaching philosophy / quote" aria-label="Quote" onChange={(e) => edit((n) => { n.teachers[i].quote = e.target.value; })} />
-                  <textarea className="admin-input" value={t.story ?? ""} placeholder="Her story, in her own words (optional)" aria-label="Story" rows={4} onChange={(e) => edit((n) => { n.teachers[i].story = e.target.value; })} />
-                  <textarea className="admin-input" value={t.qualifications ?? ""} placeholder={"Qualifications, one per line\nCYT 200H, Dini Yoga School, 2026"} aria-label="Qualifications" rows={3} onChange={(e) => edit((n) => { n.teachers[i].qualifications = e.target.value; })} />
-                  <PhotoField
-                    photo={t.photo ?? ""}
-                    onChange={(url) => edit((n) => { n.teachers[i].photo = url; })}
-                    onError={(text) => setMsg({ ok: false, text })}
-                  />
-                </div>
-                <div className="teacher-edit-side">
-                  <span className="muted small">{used === 0 ? "Not in the weekly timetable" : `${used} weekly ${used === 1 ? "class" : "classes"}`}</span>
-                  <div className="admin-actions">
-                    <button className="text-link small" disabled={i === 0} onClick={() => edit((n) => { [n.teachers[i - 1], n.teachers[i]] = [n.teachers[i], n.teachers[i - 1]]; })}>Move up</button>
-                    <button className="text-link small" disabled={i === cfg.teachers.length - 1} onClick={() => edit((n) => { [n.teachers[i + 1], n.teachers[i]] = [n.teachers[i], n.teachers[i + 1]]; })}>Move down</button>
-                    <button className="text-link small" onClick={() => {
-                      const msgText = used ? `${t.name || "This teacher"} teaches ${used} weekly ${used === 1 ? "class" : "classes"}. Those will show "Teacher TBA". Remove anyway?` : `Remove ${t.name || "this teacher"}?`;
-                      if (!window.confirm(msgText)) return;
-                      edit((n) => {
-                        n.teachers = n.teachers.filter((x) => x.id !== t.id);
-                        n.week.forEach((d) => d.forEach((s) => { if (s.teacherId === t.id) s.teacherId = ""; }));
-                        Object.values(n.extraClasses).forEach((l) => l.forEach((s) => { if (s.teacherId === t.id) s.teacherId = ""; }));
-                        n.substitutes = Object.fromEntries(Object.entries(n.substitutes).filter(([, v]) => v !== t.id));
-                      });
-                    }}>Remove</button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          <div className="admin-gap">
-            <button className="btn btn-outline btn-sm" onClick={() => edit((n) => { n.teachers.push({ id: `t${Date.now().toString(36)}`, name: "", styles: "", bio: "" } as TeacherRec); })}>+ Add teacher</button>
-          </div>
-          <p className="muted small admin-gap">Renaming a teacher here updates every class they teach. The first four appear on the home page. Photos: use a portrait photo (the top of the picture is kept). Remember to press Save changes after uploading.</p>
-        </div>
-      )}
-
       {tab === "dates" && <DatesTab cfg={cfg} edit={edit} date={date} setDate={setDate} teacherName={teacherName} />}
     </>
-  );
-}
-
-// Shrinks the picture in the browser first (max 1200 px), so uploads are small and fast
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * scale);
-  c.height = Math.round(bmp.height * scale);
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("resize"))), "image/jpeg", 0.85));
-}
-
-function PhotoField({ photo, onChange, onError }: { photo: string; onChange: (url: string) => void; onError: (t: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  async function pick(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const blob = await shrink(file);
-      const r = await authFetch("/api/admin/upload", { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) onChange(j.url);
-      else onError(r.status === 401 || r.status === 403 ? SESSION_EXPIRED : j.error ?? "Upload failed.");
-    } catch {
-      onError("Could not read that image. Try a JPG or PNG.");
-    }
-    setBusy(false);
-  }
-  return (
-    <div className="photo-field">
-      {photo ? <span className="photo-thumb" style={{ backgroundImage: `url(${photo})` }} /> : <span className="photo-thumb photo-empty">No photo</span>}
-      <label className="btn btn-outline btn-sm">
-        {busy ? "Uploading…" : photo ? "Change photo" : "Upload photo"}
-        <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
-      {photo && <button type="button" className="text-link small" onClick={() => onChange("")}>Remove photo</button>}
-    </div>
   );
 }
 

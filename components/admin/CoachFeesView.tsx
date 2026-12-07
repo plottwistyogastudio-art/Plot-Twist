@@ -36,7 +36,7 @@ const toDraft = (r: Rate): Draft => ({ mode: r.mode, base: String(r.base), perHe
 const rateText = (r: Rate) =>
   r.mode === "percent" ? `${r.percent}% of drop-in per person` : `${formatIDR(r.base)} per class + ${formatIDR(r.perHead)} for each person above ${r.threshold}`;
 
-export default function CoachFeesView() {
+export default function CoachFeesView({ only, compact }: { only?: string; compact?: boolean } = {}) {
   const [month, setMonth] = useState(jakartaMonth());
   const [basis, setBasis] = useState<"checked" | "booked">("checked");
   const [data, setData] = useState<Report | null>(null);
@@ -130,6 +130,19 @@ export default function CoachFeesView() {
 
   return (
     <>
+      {compact ? (
+        <>
+      <div className="admin-between fee-compact-nav">
+        <div className="admin-actions">
+          <button className="btn btn-outline btn-sm" disabled={month <= FIRST_MONTH} onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">←</button>
+          <b className="fee-month">{label(month)}</b>
+          <button className="btn btn-outline btn-sm" disabled={month >= jakartaMonth()} onClick={() => setMonth(shift(month, 1))} aria-label="Next month">→</button>
+        </div>
+      </div>
+      {msg && <p className="flow-note" role="status">{msg}</p>}
+        </>
+      ) : (
+        <>
       <div className="admin-head">
         <h1 className="admin-title">Coach fees</h1>
         <div className="admin-actions">
@@ -161,10 +174,15 @@ export default function CoachFeesView() {
         <button className="btn btn-outline btn-sm" disabled={!data || dropIn === String(data.dropIn) || !dropIn} onClick={() => post({ action: "dropin", amount: dropIn }, "Drop-in price saved.")}>Save</button>
       </div>
 
+        </>
+      )}
+
       {!data && <p className="muted">Loading…</p>}
 
       {data && (
         <>
+          {!compact && (
+            <>
           <div className="admin-stats">
             <div className="admin-stat"><div className="muted small">Classes taught</div><div className="admin-stat-v">{data.totals.classes}</div></div>
             <div className="admin-stat"><div className="muted small">People / booked</div><div className="admin-stat-v">{data.totals.people} / {data.totals.booked}</div></div>
@@ -185,7 +203,10 @@ export default function CoachFeesView() {
             </p>
           )}
 
-          {data.coaches.map((c) => {
+            </>
+          )}
+
+          {data.coaches.filter((c) => !only || c.id === only).map((c) => {
             const d = drafts[c.id];
             const dirty = !!d && JSON.stringify(d) !== JSON.stringify(toDraft(c.rate));
             const show = open[c.id] ?? c.totals.classes > 0;

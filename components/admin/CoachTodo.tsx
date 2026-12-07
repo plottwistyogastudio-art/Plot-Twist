@@ -10,7 +10,8 @@ type Data = { decisions: Decision[]; offs: Off[]; themes: { coach: string; missi
 const day = (iso: string) => `${Number(iso.slice(8))} ${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]}`;
 
 // Coach to-do for the studio: classes under 3 people to decide, time off to approve, themes missing
-export default function CoachTodo() {
+type Part = "decisions" | "offs" | "themes";
+export default function CoachTodo({ parts = ["decisions", "offs", "themes"], onChange }: { parts?: Part[]; onChange?: () => void } = {}) {
   const [d, setD] = useState<Data | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
@@ -28,13 +29,16 @@ export default function CoachTodo() {
     setBusy("");
     if (!r.ok) setMsg(j.message ?? "Something went wrong.");
     await load();
+    onChange?.();
   }
 
   if (!d) return null;
-  if (!d.decisions.length && !d.offs.length && !d.themes.length) return null;
+  const show = (p: Part) => parts.includes(p);
+  const other = !show("offs") && d.offs.length > 0;
+  if (!(show("decisions") && d.decisions.length) && !(show("offs") && d.offs.length) && !(show("themes") && d.themes.length) && !other) return null;
   return (
     <div className="admin-cols">
-      {d.decisions.length > 0 && (
+      {show("decisions") && d.decisions.length > 0 && (
         <div className="admin-panel grow">
           <h2 className="h3">Needs your decision</h2>
           <p className="muted small">Classes with fewer than 3 people. The coach is told the moment you tap. Cancel also returns credits and messages members.</p>
@@ -47,7 +51,7 @@ export default function CoachTodo() {
           ))}
         </div>
       )}
-      {d.offs.length > 0 && (
+      {show("offs") && d.offs.length > 0 && (
         <div className="admin-panel grow">
           <h2 className="h3">Coach time off</h2>
           <p className="muted small">Pick a sub and approve. The website shows &ldquo;(sub)&rdquo; after the name.</p>
@@ -65,13 +69,14 @@ export default function CoachTodo() {
           ))}
         </div>
       )}
-      {d.themes.length > 0 && (
+      {show("themes") && d.themes.length > 0 && (
         <div className="admin-panel admin-aside">
           <h2 className="h3">Themes missing</h2>
           <p className="muted small">Next 7 days</p>
           {d.themes.map((t) => <div className="admin-row" key={t.coach}><div className="grow">{t.coach}</div><span className="chip chip-pink">{t.missing} {t.missing === 1 ? "class" : "classes"}</span></div>)}
         </div>
       )}
+      {other && <div className="admin-panel admin-aside"><h2 className="h3">Coach requests</h2><p className="muted small">{d.offs.length} time-off {d.offs.length === 1 ? "request is" : "requests are"} waiting. <a className="text-link" href="/admin/coaches">Open Coaches</a></p></div>}
       {msg && <p className="flow-error" role="alert">{msg}</p>}
     </div>
   );

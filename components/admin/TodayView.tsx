@@ -33,7 +33,7 @@ export default function TodayView() {
           <button className="btn btn-outline btn-sm" onClick={() => shift(1)} aria-label="Next day">→</button>
         </div>
       </div>
-      <CoachTodo />
+      <CoachTodo parts={["decisions"]} />
       {!data ? <p className="muted">Loading…</p> : (
         <>
           <div className="admin-stats">

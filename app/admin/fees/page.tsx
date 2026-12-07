@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import AdminShell from "@/components/admin/AdminShell";
-import CoachFeesView from "@/components/admin/CoachFeesView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Coach fees", robots: { index: false } };
-
+// Coach fees now live on the Coaches page
 export default function CoachFeesPage() {
-  return <AdminShell><CoachFeesView /></AdminShell>;
+  redirect("/admin/coaches");
 }

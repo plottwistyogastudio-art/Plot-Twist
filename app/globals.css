@@ -962,3 +962,20 @@ select.admin-input { padding-right: 8px; }
 .roster-row input { width: 22px; height: 22px; accent-color: var(--pink-btn); }
 .coach-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .coach-walkin { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 12px; }
+
+/* Admin: one page for all coach things */
+.coaches-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; margin-top: 18px; align-items: start; }
+.coaches-list { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.coaches-item { display: flex; gap: 10px; align-items: center; text-align: left; background: none; border: 0; border-radius: 12px; padding: 9px 10px; color: inherit; width: 100%; }
+.coaches-item.is-on { background: var(--blush); }
+.coaches-item .grow { display: flex; flex-direction: column; min-width: 0; }
+.coaches-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coaches-badge { background: var(--pink-btn); color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 7px; }
+.coach-av { width: 38px; height: 38px; border-radius: 50%; background: var(--blush) center / cover; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display), serif; color: var(--pink-deep); flex: none; }
+.coach-av-lg { width: 60px; height: 60px; font-size: 24px; }
+.coaches-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.coaches-name { font-family: var(--font-display), serif; font-size: 28px; line-height: 1.1; }
+.coaches-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.coaches-wide { grid-column: 1 / -1; }
+.photo-thumb-sm { width: 36px; height: 36px; border-radius: 8px; background-size: cover; background-position: center; display: inline-block; }
+@media (max-width: 900px) { .coaches-layout { grid-template-columns: 1fr; } .coaches-grid { grid-template-columns: 1fr; } }

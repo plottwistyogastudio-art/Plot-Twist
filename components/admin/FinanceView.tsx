@@ -101,7 +101,7 @@ export default function FinanceView() {
           </div>
           <p className="muted small">
             Income is every paid order (QRIS and orders you marked as paid), counted on the day it was paid, Jakarta time. Coach fees come from the{" "}
-            <a className="text-link" href="/admin/fees">Coach fees</a> page and are counted on the day of the class, based on{" "}
+            <a className="text-link" href="/admin/coaches">Coaches</a> page and are counted on the day of the class, based on{" "}
             <button className={`chip chip-type ${basis === "checked" ? "is-on" : ""}`} onClick={() => setBasis("checked")}>checked in</button>{" "}
             <button className={`chip chip-type ${basis === "booked" ? "is-on" : ""}`} onClick={() => setBasis("booked")}>booked</button>.
             Payment gateway fees are not taken off automatically; add them as an expense if you want them in.

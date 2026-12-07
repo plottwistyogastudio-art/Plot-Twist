@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, forbidden } from "@/lib/admin";
 import { getConfig } from "@/lib/config";
-import { getLinks, getThemes, saveLinks, upcomingClasses } from "@/lib/coach";
+import { getCoachPhone, getLinks, getOffs, getThemes, saveLinks, upcomingClasses } from "@/lib/coach";
 
 export async function GET(req: Request) {
   if (!(await requireAdmin(req))) return forbidden();
-  const [cfg, links] = await Promise.all([getConfig(), getLinks()]);
+  const [cfg, links, offsAll] = await Promise.all([getConfig(), getLinks(), getOffs()]);
+  const nowMs = Date.now();
   const coaches = await Promise.all(cfg.teachers.map(async (t) => {
-    const [classes, themes] = await Promise.all([upcomingClasses(t.id), getThemes(t.id)]);
+    const [classes, themes, whatsapp] = await Promise.all([upcomingClasses(t.id), getThemes(t.id), getCoachPhone(t.id)]);
     const link = links.find((l) => l.teacherId === t.id && l.status === "approved");
     return {
-      id: t.id, name: t.name, email: link?.email ?? "", linked: !!link, userId: link?.userId ?? "",
+      id: t.id, name: t.name, email: link?.email ?? "", linked: !!link, userId: link?.userId ?? "", whatsapp,
+      offs: offsAll.filter((o) => o.teacherId === t.id && (o.status === "pending" || o.status === "approved" || o.status === "declined") && Date.parse(`${o.key.slice(0, 10)}T${o.key.slice(11, 16)}:00+07:00`) > nowMs - 86400_000).map((o) => ({ id: o.id, key: o.key, status: o.status, sub: o.sub ?? "" })),
+      photo: t.photo ?? "", styles: t.styles ?? "", title: t.title ?? "",
       classes: classes.map((c) => ({ ...c, theme: themes[c.key]?.theme ?? "", photo: themes[c.key]?.photo ?? "" })),
     };
   }));
