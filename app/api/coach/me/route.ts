@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   if (mine.status === "pending") return NextResponse.json({ state: "pending", email: user.email, teacher: { id: teacher.id, name: teacher.name } });
 
   const month = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 7);
-  const [report, settings, classes, themes, whatsapp, offsAll, decisions, recent] = await Promise.all([buildReport(month, "checked"), getFeeSettings(), upcomingClasses(teacher.id), getThemes(teacher.id), getCoachPhone(teacher.id), getOffs(), getDecisions(), coachClasses(teacher.id, 1, 9)]);
+  const [report, settings, classes, themes, whatsapp, offsAll, decisions, recent] = await Promise.all([buildReport(month, "checked"), getFeeSettings(), upcomingClasses(teacher.id), getThemes(teacher.id), getCoachPhone(teacher.id), getOffs(), getDecisions(), coachClasses(teacher.id, 7, 9)]);
   const counts = await bookedCounts(recent.map((c) => c.key));
   const me = report.coaches.find((c) => c.id === teacher.id);
   const r = settings.rates[teacher.id];
@@ -36,6 +36,6 @@ export async function GET(req: Request) {
     whatsapp,
     offHours: OFF_HOURS,
     offs: offsAll.filter((o) => o.teacherId === teacher.id && (o.status === "pending" || o.status === "approved" || o.status === "declined")).map((o) => ({ id: o.id, key: o.key, status: o.status })),
-    week: recent.map((c) => ({ ...c, booked: counts[c.key] ?? 0, run: decisions[c.key] ?? null, open: checkinOpen(c.key), theme: themes[c.key]?.theme ?? "", photo: themes[c.key]?.photo ?? "" })),
+    week: recent.map((c) => ({ ...c, fee: me?.classes.find((x) => x.key === c.key)?.fee ?? 0, people: me?.classes.find((x) => x.key === c.key)?.people ?? 0, booked: counts[c.key] ?? 0, run: decisions[c.key] ?? null, open: checkinOpen(c.key), theme: themes[c.key]?.theme ?? "", photo: themes[c.key]?.photo ?? "" })),
   });
 }

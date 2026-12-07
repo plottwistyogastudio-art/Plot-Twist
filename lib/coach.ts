@@ -162,11 +162,11 @@ export async function bookedCounts(keys: string[]): Promise<Record<string, numbe
   return out;
 }
 
-// Check-in is open from 1 hour before class until 24 hours after it starts
+// Check-in is open from 1 hour before class until 7 days after it starts
 export function checkinOpen(key: string, nowMs = Date.now()) {
   const [iso, time] = key.split("_");
   const start = new Date(`${iso}T${time}:00+07:00`).getTime();
-  return nowMs >= start - 3600_000 && nowMs <= start + 24 * 3600_000;
+  return nowMs >= start - 3600_000 && nowMs <= start + 7 * 86400_000;
 }
 
 export function photoPrefix() {

@@ -44,6 +44,7 @@ export default function CoachFeesView({ only, compact }: { only?: string; compac
   const [dropIn, setDropIn] = useState("");
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [recheck, setRecheck] = useState("");
 
   const load = useCallback(async () => {
     const r = await authFetch(`/api/admin/coach-fees?month=${month}&basis=${basis}`);
@@ -278,6 +279,7 @@ export default function CoachFeesView({ only, compact }: { only?: string; compac
                       {k.manual && <div className="muted small">manual fee</div>}
                     </div>
                     <div className="fee-btns">
+                      <button className="btn btn-outline btn-sm" onClick={() => setRecheck(recheck === k.key ? "" : k.key)}>{recheck === k.key ? "Close" : "Recheck"}</button>
                       <button className="btn btn-outline btn-sm" onClick={() => editPeople(k)}>Edit people</button>
                       <button className="btn btn-outline btn-sm" onClick={() => editFee(k)}>Edit fee</button>
                       <select className="admin-input fee-coach-pick" value="" aria-label="Move this class to another coach"
@@ -287,6 +289,7 @@ export default function CoachFeesView({ only, compact }: { only?: string; compac
                         {k.coachFixed && <option value="__reset">↺ Back to the schedule</option>}
                       </select>
                     </div>
+                    {recheck === k.key && <Recheck k={k} onDone={load} />}
                   </div>
                 ))}
                 {c.classes.length === 0 && <p className="muted small">No classes taught this month yet.</p>}
@@ -296,5 +299,41 @@ export default function CoachFeesView({ only, compact }: { only?: string; compac
         </>
       )}
     </>
+  );
+}
+
+type RPerson = { id: string; name: string; walkIn: boolean; checkedIn: boolean };
+// The studio can tick or untick anyone, any time. The coach's fee is recalculated from the check-ins.
+function Recheck({ k, onDone }: { k: FeeClass; onDone: () => void }) {
+  const [people, setPeople] = useState<RPerson[] | null>(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    (async () => {
+      const r = await authFetch(`/api/admin/roster?key=${encodeURIComponent(k.key)}`);
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) setPeople(j.people); else setMsg(j.error ?? "Could not load.");
+    })();
+  }, [k.key]);
+  async function tick(p: RPerson, checked: boolean) {
+    setPeople((l) => (l ?? []).map((x) => (x.id === p.id ? { ...x, checkedIn: checked } : x)));
+    const r = await authFetch("/api/admin/roster", { method: "POST", body: JSON.stringify({ key: k.key, bookingId: p.id, checked }) });
+    if (r.ok) onDone(); else { setMsg("Could not save."); setPeople((l) => (l ?? []).map((x) => (x.id === p.id ? { ...x, checkedIn: !checked } : x))); }
+  }
+  if (!people) return <p className="muted small fee-recheck">{msg || "Loading…"}</p>;
+  return (
+    <div className="fee-recheck">
+      <b className="small">Recheck · {k.name}, {shortDate(k.date)} {k.time}</b>
+      {people.length === 0 && <p className="muted small">Nobody booked.</p>}
+      <div className="fee-recheck-list">
+        {people.map((p) => (
+          <label className="roster-row" key={p.id}>
+            <input type="checkbox" checked={p.checkedIn} onChange={(e) => tick(p, e.target.checked)} />
+            <span>{p.name}{p.walkIn ? " (walk-in)" : ""}</span>
+          </label>
+        ))}
+      </div>
+      <p className="muted small">Tap to change. The fee updates right away. {k.peopleEdited ? "This class has a typed-in number of people, which overrides these ticks. Use “Edit people” and leave it empty to go back to the ticks." : ""}</p>
+      {msg && <p className="flow-error" role="alert">{msg}</p>}
+    </div>
   );
 }

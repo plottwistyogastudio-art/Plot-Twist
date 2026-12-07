@@ -979,3 +979,11 @@ select.admin-input { padding-right: 8px; }
 .coaches-wide { grid-column: 1 / -1; }
 .photo-thumb-sm { width: 36px; height: 36px; border-radius: 8px; background-size: cover; background-position: center; display: inline-block; }
 @media (max-width: 900px) { .coaches-layout { grid-template-columns: 1fr; } .coaches-grid { grid-template-columns: 1fr; } }
+
+.fee-recheck { flex: 1 1 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 8px; }
+.fee-recheck-list { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0; }
+.coach-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 14px 0 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.coach-tabs::-webkit-scrollbar { display: none; }
+.coach-tab { position: relative; flex: none; background: none; border: 0; border-radius: 20px; padding: 8px 14px; font-size: 14px; color: var(--muted, #6b5252); }
+.coach-tab.is-on { background: #3b2226; color: #f9f6ea; }
+.coach-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #d4005f; }

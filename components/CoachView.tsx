@@ -16,7 +16,7 @@ type Me =
       classes: Cls[];
       whatsapp: string; offHours: number;
       offs: { id: string; key: string; status: "pending" | "approved" | "declined" }[];
-      week: (Cls & { booked: number; run: "run" | "cancel" | null; open: boolean })[];
+      week: (Cls & { booked: number; run: "run" | "cancel" | null; open: boolean; fee: number; people: number })[];
     };
 
 type Approved = Extract<Me, { state: "approved" }>;
@@ -109,54 +109,92 @@ function Claim({ me, onDone }: { me: Extract<Me, { state: "none" }>; onDone: () 
   );
 }
 
+type Tab = "classes" | "checkin" | "themes" | "fee" | "me";
+
 function Portal({ me, reload }: { me: Extract<Me, { state: "approved" }>; reload: () => void }) {
+  const [tab, setTab] = useState<Tab>("classes");
   const filled = me.classes.filter((c) => c.theme && c.photo).length;
+  const missing = me.classes.length - filled;
   const f = me.fee;
+  const tabs: { id: Tab; label: string; dot: boolean }[] = [
+    { id: "classes", label: "Classes", dot: false },
+    { id: "checkin", label: "Check-in", dot: false },
+    { id: "themes", label: "Themes", dot: missing > 0 },
+    { id: "fee", label: "Fee", dot: false },
+    { id: "me", label: "Me", dot: !me.whatsapp },
+  ];
   return (
     <div className="coach">
       <div className="eyebrow">Coach page</div>
       <h1 className="h1 h1-page">Hi {me.teacher.name.split(" ")[0]}</h1>
+      <div className="coach-tabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`coach-tab ${tab === t.id ? "is-on" : ""}`} onClick={() => setTab(t.id)}>
+            {t.label}{t.dot && <span className="coach-dot" aria-label="Needs your attention" />}
+          </button>
+        ))}
+      </div>
 
-      {me.classes.length > filled && (
-        <div className="admin-note is-warn">{me.classes.length - filled} {me.classes.length - filled === 1 ? "class needs" : "classes need"} a theme and photo. Scroll down to &ldquo;Themes and photos&rdquo;.</div>
+      {tab === "classes" && (
+        <>
+          {missing > 0 && (
+            <div className="admin-note is-warn">{missing} {missing === 1 ? "class needs" : "classes need"} a theme and photo. <button type="button" className="text-link" onClick={() => setTab("themes")}>Fill in now</button></div>
+          )}
+          <WeekClasses me={me} reload={reload} mode="classes" />
+          <OffBox me={me} reload={reload} />
+        </>
       )}
-      <PhoneCard me={me} reload={reload} />
-      <WeekClasses me={me} reload={reload} />
-      <OffBox me={me} reload={reload} />
 
-      <section className="admin-panel">
-        <h2 className="h3">Your fee · {label(f.month)}</h2>
-        {f.rate ? <p className="muted small">Your rate: {f.rate.mode === "percent" ? `${f.rate.percent}% of the drop-in price (IDR ${f.dropIn.toLocaleString("id-ID")}) per person` : rateText(f.rate)}. People are counted by who was checked in.</p> : <p className="muted small">Your rate has not been set yet. Ask the studio.</p>}
-        <div className="admin-stats coach-stats">
-          <div className="admin-stat"><div className="muted small">Classes taught</div><div className="admin-stat-v">{f.totals.classes}</div></div>
-          <div className="admin-stat"><div className="muted small">People</div><div className="admin-stat-v">{f.totals.people}</div></div>
-          <div className="admin-stat"><div className="muted small">Fee so far</div><div className="admin-stat-v fin-v">{idr(f.totals.fee)}</div></div>
-        </div>
-        {f.classes.length > 0 && (
-          <details className="flow-sep">
-            <summary className="small strong">See each class</summary>
-            {f.classes.map((c) => (
-              <div className="admin-row" key={c.key}>
-                <div className="muted small admin-date">{short(c.date)} {c.time}</div>
-                <div className="grow">{c.name}</div>
-                <div className="muted small">{c.people} {c.people === 1 ? "person" : "people"}</div>
-                <div>{idr(c.fee)}</div>
-              </div>
-            ))}
-          </details>
-        )}
-        {f.upcomingNote > 0 && <p className="muted small">{f.upcomingNote} later {f.upcomingNote === 1 ? "class" : "classes"} this month will be added once taught.</p>}
-      </section>
+      {tab === "checkin" && <WeekClasses me={me} reload={reload} mode="checkin" />}
 
-      <section className="admin-panel">
-        <div className="admin-between">
-          <h2 className="h3">Themes and photos · next 30 days</h2>
-          <span className={`chip ${filled === me.classes.length ? "" : "chip-pink"}`}>{filled} of {me.classes.length} done</span>
-        </div>
-        <p className="muted small">Please fill in a <b>theme</b> and a <b>photo</b> for every class below. We use them for the daily &ldquo;Pick your theme&rdquo; posts. Use a clear, portrait (vertical) photo of yourself where the top part is kept.</p>
-        {me.classes.length === 0 && <p className="muted">You have no classes in the next 30 days.</p>}
-        {me.classes.map((c) => <Row key={c.key} c={c} onSaved={reload} />)}
-      </section>
+      {tab === "fee" && (
+        <section className="admin-panel">
+          <h2 className="h3">Your fee · {label(f.month)}</h2>
+          {f.rate ? <p className="muted small">Your rate: {f.rate.mode === "percent" ? `${f.rate.percent}% of the drop-in price (IDR ${f.dropIn.toLocaleString("id-ID")}) per person` : rateText(f.rate)}. People are counted by who was checked in, so your fee goes up as you check people in.</p> : <p className="muted small">Your rate has not been set yet. Ask the studio.</p>}
+          <div className="admin-stats coach-stats">
+            <div className="admin-stat"><div className="muted small">Classes taught</div><div className="admin-stat-v">{f.totals.classes}</div></div>
+            <div className="admin-stat"><div className="muted small">People</div><div className="admin-stat-v">{f.totals.people}</div></div>
+            <div className="admin-stat"><div className="muted small">Fee so far</div><div className="admin-stat-v fin-v">{idr(f.totals.fee)}</div></div>
+          </div>
+          {f.classes.length > 0 && (
+            <details className="flow-sep" open>
+              <summary className="small strong">Each class</summary>
+              {f.classes.map((c) => (
+                <div className="admin-row" key={c.key}>
+                  <div className="muted small admin-date">{short(c.date)} {c.time}</div>
+                  <div className="grow">{c.name}</div>
+                  <div className="muted small">{c.people} {c.people === 1 ? "person" : "people"}</div>
+                  <div>{idr(c.fee)}</div>
+                </div>
+              ))}
+            </details>
+          )}
+          {f.upcomingNote > 0 && <p className="muted small">{f.upcomingNote} later {f.upcomingNote === 1 ? "class" : "classes"} this month will be added once taught.</p>}
+          <p className="muted small">If a number looks wrong, message the studio. They can recheck it.</p>
+        </section>
+      )}
+
+      {tab === "themes" && (
+        <section className="admin-panel">
+          <div className="admin-between">
+            <h2 className="h3">Themes and photos · next 30 days</h2>
+            <span className={`chip ${filled === me.classes.length ? "" : "chip-pink"}`}>{filled} of {me.classes.length} done</span>
+          </div>
+          <p className="muted small">Please fill in a <b>theme</b> and a <b>photo</b> for every class below. We use them for the daily &ldquo;Pick your theme&rdquo; posts. Use a clear, portrait (vertical) photo of yourself where the top part is kept.</p>
+          {me.classes.length === 0 && <p className="muted">You have no classes in the next 30 days.</p>}
+          {me.classes.map((c) => <Row key={c.key} c={c} onSaved={reload} />)}
+        </section>
+      )}
+
+      {tab === "me" && (
+        <>
+          <PhoneCard me={me} reload={reload} />
+          <section className="admin-panel">
+            <h2 className="h3">Your account</h2>
+            <p className="muted small">Signed in as <b>{me.email}</b>.</p>
+          </section>
+        </>
+      )}
     </div>
   );
 }
@@ -244,15 +282,21 @@ function PhoneCard({ me, reload }: { me: Approved; reload: () => void }) {
   );
 }
 
-function WeekClasses({ me, reload }: { me: Approved; reload: () => void }) {
+function WeekClasses({ me, reload, mode }: { me: Approved; reload: () => void; mode: "classes" | "checkin" }) {
   const [openKey, setOpenKey] = useState("");
   const now = Date.now();
-  const list = me.week.filter((c) => startMs(c.key) > now - 24 * 3600_000 && c.date <= new Date(now + 7 * 3600_000 + 7 * 86400_000).toISOString().slice(0, 10));
+  const horizon = new Date(now + 7 * 3600_000 + 7 * 86400_000).toISOString().slice(0, 10);
+  // Classes: what is coming up. Check-in: everything that can still be ticked (until 7 days after), newest first.
+  const list = mode === "classes"
+    ? me.week.filter((c) => startMs(c.key) > now - 3600_000 && c.date <= horizon)
+    : me.week.filter((c) => startMs(c.key) <= now + 3600_000).reverse();
   return (
     <section className="admin-panel">
-      <h2 className="h3">Your classes · this week</h2>
-      <p className="muted small">Names of the people booked. Tick them off from 1 hour before class until the next day. Your fee counts the people you check in.</p>
-      {list.length === 0 && <p className="muted">No classes in the next 7 days.</p>}
+      <h2 className="h3">{mode === "classes" ? "Your classes · next 7 days" : "Check-in"}</h2>
+      <p className="muted small">{mode === "classes"
+        ? "See who has booked and whether the class is on."
+        : "Tick the people who came. Open from 1 hour before class and up to 7 days after, so you can still tick if you forgot. Your fee follows the people you check in."}</p>
+      {list.length === 0 && <p className="muted">{mode === "classes" ? "No classes in the next 7 days." : "No classes to check in right now."}</p>}
       {list.map((c) => {
         const on = c.booked >= 3 || c.run === "run";
         return (
@@ -260,8 +304,10 @@ function WeekClasses({ me, reload }: { me: Approved; reload: () => void }) {
             <button type="button" className="coach-class-head" aria-expanded={openKey === c.key} onClick={() => setOpenKey(openKey === c.key ? "" : c.key)}>
               <span className="coach-when"><b>{c.weekday.slice(0, 3)} {short(c.date)} · {c.time}</b><span className="muted small">{c.name}{c.cover ? " (sub)" : ""}</span></span>
               <span className="muted small">{c.booked} {c.booked === 1 ? "person" : "people"}</span>
-              <span className={`chip ${on ? "" : "chip-pink"}`}>{on ? "Class is on" : "Needs 3 to run"}</span>
-              <span className={`chip ${c.theme && c.photo ? "" : "chip-pink"}`}>{c.theme && c.photo ? "Theme done" : "Theme needed"}</span>
+              {mode === "classes"
+                ? <><span className={`chip ${on ? "" : "chip-pink"}`}>{on ? "Class is on" : "Needs 3 to run"}</span>
+                    <span className={`chip ${c.theme && c.photo ? "" : "chip-pink"}`}>{c.theme && c.photo ? "Theme done" : "Theme needed"}</span></>
+                : <span className="chip">{idr(c.fee)} · {c.people} in</span>}
             </button>
             {openKey === c.key && <Roster c={c} onChange={reload} />}
           </div>
@@ -317,7 +363,7 @@ function Roster({ c, onChange }: { c: Cls & { open: boolean }; onChange: () => v
           {p.walkIn && <span className="chip chip-pink">Walk-in</span>}
         </label>
       ))}
-      {!open && <p className="muted small">Check-in opens 1 hour before class and stays open until the next day.</p>}
+      {!open && <p className="muted small">Check-in opens 1 hour before class and stays open for 7 days after. After that, ask the studio.</p>}
       {open && (
         <div className="coach-actions">
           <button type="button" className="btn btn-primary btn-sm" disabled={busy || people.every((p) => p.checkedIn)} onClick={all}>Check in all</button>
