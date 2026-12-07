@@ -341,7 +341,7 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
                         onChange={(e) => edit((n) => { if (e.target.value) n.substitutes[key] = e.target.value; else delete n.substitutes[key]; })}
                       >
                         <option value="">Regular teacher</option>
-                        {cfg.teachers.map((t) => <option key={t.id} value={t.id}>Cover: {t.name || "(no name)"}</option>)}
+                        {cfg.teachers.map((t) => <option key={t.id} value={t.id}>Sub: {t.name || "(no name)"}</option>)}
                       </select>
                     </div>
                   );
@@ -377,7 +377,7 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
             <button key={d} className={`admin-member ${d === date ? "is-on" : ""}`} onClick={() => setDate(d)}>
               <b>{formatFullDay(parseISO(d))}</b>
               <span className="muted small">
-                {[cfg.closedDates.includes(d) && "Closed", extra > 0 && `${extra} one-off`, cover > 0 && `${cover} cover`].filter(Boolean).join(" · ")}
+                {[cfg.closedDates.includes(d) && "Closed", extra > 0 && `${extra} one-off`, cover > 0 && `${cover} sub`].filter(Boolean).join(" · ")}
               </span>
             </button>
           );

@@ -53,12 +53,12 @@ export async function saveThemes(teacherId: string, items: Record<string, ThemeE
   return writeKey(`coach_themes_${teacherId}`, { items: kept }, email);
 }
 
-// Classes a coach teaches from today for the next THEME_DAYS days (covers included, cancelled classes left out)
-export async function upcomingClasses(teacherId: string): Promise<CoachClass[]> {
+// Classes a coach teaches from `back` days ago for `days` days (covers included, cancelled classes left out)
+export async function coachClasses(teacherId: string, back: number, days: number): Promise<CoachClass[]> {
   const cfg = await getConfig();
-  const start = jakartaToday();
+  const start = new Date(Date.parse(`${jakartaToday()}T00:00:00Z`) - back * 86400_000).toISOString().slice(0, 10);
   const out: CoachClass[] = [];
-  for (let i = 0; i < THEME_DAYS; i++) {
+  for (let i = 0; i < days; i++) {
     const iso = new Date(Date.parse(`${start}T00:00:00Z`) + i * 86400_000).toISOString().slice(0, 10);
     if (iso < OPENING_DATE || cfg.closedDates.includes(iso)) continue;
     const dow = new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -71,6 +71,102 @@ export async function upcomingClasses(teacherId: string): Promise<CoachClass[]> 
     }
   }
   return out.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+// Classes from today for the next THEME_DAYS days (themes and photos)
+export const upcomingClasses = (teacherId: string) => coachClasses(teacherId, 0, THEME_DAYS);
+
+// Who teaches this class (a sub counts), or null when the class does not exist
+export async function classTeacherId(key: string): Promise<string | null> {
+  const [iso, time] = key.split("_");
+  if (!iso || !time || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const cfg = await getConfig();
+  if (cfg.closedDates.includes(iso)) return null;
+  const dow = new Date(`${iso}T00:00:00Z`).getUTCDay();
+  const slot = [...(cfg.week[dow] ?? []), ...(cfg.extraClasses[iso] ?? [])].find((x) => x.time === time);
+  return slot ? cfg.substitutes[key] || slot.teacherId : null;
+}
+
+// ---- WhatsApp number (so the studio can message the coach) ----
+export async function getCoachPhone(teacherId: string): Promise<string> {
+  const raw = (await readKey(`coach_profile_${teacherId}`)) as { whatsapp?: string } | null;
+  return String(raw?.whatsapp ?? "").replace(/[^\d]/g, "").slice(0, 15);
+}
+export const saveCoachPhone = (teacherId: string, whatsapp: string, email: string | null) =>
+  writeKey(`coach_profile_${teacherId}`, { whatsapp }, email);
+
+// ---- Time-off requests (the studio approves, then picks a sub) ----
+export const OFF_HOURS = 48; // a coach can ask for time off up to 48 hours before the class
+export type CoachOff = { id: string; teacherId: string; key: string; at: string; status: "pending" | "approved" | "declined" | "cancelled"; sub?: string };
+export async function getOffs(): Promise<CoachOff[]> {
+  const raw = (await readKey("coach_off")) as { items?: Partial<CoachOff>[] } | null;
+  const ok = ["pending", "approved", "declined", "cancelled"];
+  const out: CoachOff[] = [];
+  for (const o of (raw?.items ?? []).slice(0, 500)) {
+    if (!o?.id || !o.teacherId || !o.key || !ok.includes(String(o.status))) continue;
+    out.push({ id: String(o.id), teacherId: String(o.teacherId), key: String(o.key), at: String(o.at ?? ""), status: o.status as CoachOff["status"], ...(o.sub ? { sub: String(o.sub) } : {}) });
+  }
+  return out;
+}
+export async function saveOffs(items: CoachOff[], email: string | null) {
+  const cutoff = new Date(Date.now() + 7 * 3600_000 - 45 * 86400_000).toISOString().slice(0, 10);
+  return writeKey("coach_off", { items: items.filter((o) => o.key.slice(0, 10) >= cutoff).slice(-400) }, email);
+}
+
+// ---- The studio's run / cancel decision for classes under the minimum, and the messages already sent ----
+export type Decision = "run" | "cancel";
+export async function getDecisions(): Promise<Record<string, Decision>> {
+  const raw = (await readKey("coach_decisions")) as { items?: Record<string, string> } | null;
+  const out: Record<string, Decision> = {};
+  for (const [k, v] of Object.entries(raw?.items ?? {})) if (/^\d{4}-\d{2}-\d{2}_\d{2}:\d{2}$/.test(k) && (v === "run" || v === "cancel")) out[k] = v;
+  return out;
+}
+export async function setDecision(key: string, d: Decision, email: string | null) {
+  const items = await getDecisions();
+  items[key] = d;
+  const cutoff = new Date(Date.now() + 7 * 3600_000 - 30 * 86400_000).toISOString().slice(0, 10);
+  return writeKey("coach_decisions", { items: Object.fromEntries(Object.entries(items).filter(([k]) => k.slice(0, 10) >= cutoff)) }, email);
+}
+export async function getSent(): Promise<Record<string, string>> {
+  const raw = (await readKey("coach_sent")) as { items?: Record<string, string> } | null;
+  return raw?.items && typeof raw.items === "object" ? raw.items : {};
+}
+export async function markSent(id: string) {
+  const items = await getSent();
+  items[id] = new Date().toISOString();
+  const cutoff = Date.now() - 14 * 86400_000;
+  const kept = Object.fromEntries(Object.entries(items).filter(([, v]) => Date.parse(v) > cutoff).slice(-600));
+  return writeKey("coach_sent", { items: kept }, null);
+}
+
+// ---- Roster of one class (names only) ----
+export type RosterPerson = { id: string; name: string; walkIn: boolean; checkedIn: boolean };
+export async function rosterFor(key: string): Promise<RosterPerson[]> {
+  const db = supabaseAdmin();
+  const { data: rows } = await db.from("bookings").select("id,user_id,guest_name,guest_whatsapp,checked_in_at,created_at").eq("class_key", key).eq("status", "booked").order("created_at");
+  const ids = [...new Set((rows ?? []).map((r) => r.user_id).filter(Boolean))] as string[];
+  const { data: profs } = ids.length ? await db.from("profiles").select("id,full_name").in("id", ids) : { data: [] as { id: string; full_name: string | null }[] };
+  return (rows ?? []).map((r) => ({
+    id: r.id,
+    name: r.user_id ? (profs?.find((p) => p.id === r.user_id)?.full_name || "Member") : (r.guest_name || "Guest"),
+    walkIn: !r.user_id && !r.guest_whatsapp,
+    checkedIn: !!r.checked_in_at,
+  }));
+}
+
+export async function bookedCounts(keys: string[]): Promise<Record<string, number>> {
+  const out: Record<string, number> = Object.fromEntries(keys.map((k) => [k, 0]));
+  if (!keys.length) return out;
+  const { data } = await supabaseAdmin().from("bookings").select("class_key").in("class_key", keys).eq("status", "booked");
+  for (const r of data ?? []) out[r.class_key] = (out[r.class_key] ?? 0) + 1;
+  return out;
+}
+
+// Check-in is open from 1 hour before class until 24 hours after it starts
+export function checkinOpen(key: string, nowMs = Date.now()) {
+  const [iso, time] = key.split("_");
+  const start = new Date(`${iso}T${time}:00+07:00`).getTime();
+  return nowMs >= start - 3600_000 && nowMs <= start + 24 * 3600_000;
 }
 
 export function photoPrefix() {

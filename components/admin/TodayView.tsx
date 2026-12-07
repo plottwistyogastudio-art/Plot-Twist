@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/supabase";
 import { addDays, formatFullDay, parseISO, toISO, today } from "@/lib/dates";
+import CoachTodo from "@/components/admin/CoachTodo";
 
 type Cls = { studioMats?: number; matUnknown?: number; cancelled?: boolean; key: string; time: string; name: string; teacher: string; booked: number; waitlist: number; capacity: number };
 type Data = { classes: Cls[]; stats: { classes: number; booked: number; mats: number; waitlist: number }; attention: { pendingOrders: number; expiringMembers: number } };
@@ -32,6 +33,7 @@ export default function TodayView() {
           <button className="btn btn-outline btn-sm" onClick={() => shift(1)} aria-label="Next day">→</button>
         </div>
       </div>
+      <CoachTodo />
       {!data ? <p className="muted">Loading…</p> : (
         <>
           <div className="admin-stats">

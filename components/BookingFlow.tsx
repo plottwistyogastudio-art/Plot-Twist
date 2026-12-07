@@ -9,7 +9,7 @@ import { CANCEL_HOURS } from "@/lib/booking-shared";
 import { buildIcs, downloadFile } from "@/lib/ics";
 import { REFERRAL_DISCOUNT_PCT, REFERRAL_ON_FIRST_PLOT, REFERRAL_STORAGE_KEY, normaliseCode, referralPrice } from "@/data/referral";
 
-type ClassInfo = { cancelled?: boolean; iso: string; time: string; name: string; duration: string; teacher: string; spotsLeft: number; full: boolean; free?: boolean; studioMatsLeft?: number };
+type ClassInfo = { cancelled?: boolean; sub?: boolean; iso: string; time: string; name: string; duration: string; teacher: string; spotsLeft: number; full: boolean; free?: boolean; studioMatsLeft?: number };
 type Referral = { code: string | null; referredBy: boolean; discountEligible: boolean; canApplyCode: boolean };
 type Me = { email: string; credits: number; usedFirstPlot: boolean; profile: { full_name?: string } | null; referral?: Referral | null; bookings?: { class_key: string; status: string }[] };
 type Done = { kind: "booked" | "waitlist" | "package"; credits?: number; bookingId?: string };
@@ -164,7 +164,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
       <div className="eyebrow">{chosen && !orderId ? "Booking" : "You're booking"}</div>
       <div className="card-title">{cls.name}</div>
       <div className="muted small">{formatFullDay(parseISO(cls.iso))} · {cls.time} · {cls.duration}</div>
-      <div className="muted small">{cls.teacher}</div>
+      <div className="muted small">{cls.teacher}{cls.sub ? " (sub)" : ""}</div>
       {cls.free && <div className="small strong deep">Free class · no credit needed</div>}
       {cls.full && <div className="small strong deep">This class is full. You can join the waitlist.</div>}
     </div>

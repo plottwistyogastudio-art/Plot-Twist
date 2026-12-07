@@ -950,3 +950,15 @@ select.admin-input { padding-right: 8px; }
 .week-slide-next { animation: week-in-next .22s ease-out; }
 .week-slide-prev { animation: week-in-prev .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .week-slide-next, .week-slide-prev { animation: none; } }
+
+/* Coach page: roster, check-in, time off */
+.coach-phone { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.coach-input { border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; padding: 10px 12px; font: inherit; min-width: 0; flex: 1 1 200px; max-width: 320px; }
+.coach-class { border-top: 1px solid var(--line); }
+.coach-class-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: 100%; background: none; border: 0; padding: 14px 0; text-align: left; color: inherit; }
+.coach-class-head .coach-when { flex: 1 1 200px; display: flex; flex-direction: column; }
+.coach-roster { padding: 0 0 16px; }
+.roster-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.roster-row input { width: 22px; height: 22px; accent-color: var(--pink-btn); }
+.coach-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.coach-walkin { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 12px; }

@@ -13,6 +13,7 @@ export type ClassSession = {
   duration: string;
   level: string;
   teacher: string;
+  sub?: boolean;       // taught by a sub (another coach) on this date: the site adds "(sub)" after the name
   cancelled?: boolean; // cancelled for this date only (e.g. too few people)
   free?: boolean;      // 0 credit: any signed-in member can book, no credit needed
 };
@@ -64,7 +65,8 @@ export function getClasses(date: Date, cfg: SiteConfig = defaultConfig): ClassSe
     .map(({ teacherId, ...c }) => {
       const id = cfg.substitutes[`${iso}_${c.time}`] || teacherId;
       const cancelled = (cfg.cancelledClasses ?? []).includes(`${iso}_${c.time}`);
-      return { ...c, teacher: cfg.teachers.find((t) => t.id === id)?.name ?? TEACHER_TBA, ...(cancelled ? { cancelled: true } : {}) };
+      const sub = !!cfg.substitutes[`${iso}_${c.time}`] && id !== teacherId;
+      return { ...c, teacher: cfg.teachers.find((t) => t.id === id)?.name ?? TEACHER_TBA, ...(sub ? { sub: true } : {}), ...(cancelled ? { cancelled: true } : {}) };
     })
     .sort((a, b) => a.time.localeCompare(b.time));
 }

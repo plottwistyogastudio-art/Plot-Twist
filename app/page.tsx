@@ -88,7 +88,7 @@ export default async function HomePage() {
                 <div className="class-name">{c.name}</div>
                 <div className="muted small">{c.duration}</div>
               </div>
-              <div className="muted">{c.teacher}</div>
+              <div className="muted">{c.teacher}{c.sub ? " (sub)" : ""}</div>
               <div><span className="pill">{c.level}</span></div>
               <a href={`/book?class=${encodeURIComponent(iso + "_" + c.time)}`} className="btn btn-dark btn-sm class-book">Book</a>
             </div>

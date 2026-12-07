@@ -27,7 +27,7 @@ export function normalisePhone(raw: string) {
   return d.length >= 9 ? d : "";
 }
 
-async function send(target: string, message: string) {
+export async function send(target: string, message: string) {
   const to = normalisePhone(target);
   if (!to) return { ok: false, detail: "Invalid number" };
   try {
@@ -222,4 +222,10 @@ export async function testNotifications() {
     wa = to ? (await send(to, "Plot Twist test: WhatsApp notifications work.")) ?? wa : { ok: false, detail: "WA_NOTIFY_TO is empty" };
   }
   return { env, email, whatsapp: wa };
+}
+
+// A message to the studio (email + WhatsApp to the studio numbers). First line = email subject.
+export function notifyStudio(text: string) {
+  if (!notifyEnabled()) return;
+  toStudio(text);
 }
