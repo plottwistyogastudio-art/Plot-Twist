@@ -15,7 +15,7 @@ type Conflict = { key: string; label: string; count: number };
 export default function ScheduleAdminView() {
   const [cfg, setCfg] = useState<SiteConfig | null>(null);
   const [saved, setSaved] = useState("");
-  const [tab, setTab] = useState<"week" | "dates">("week");
+  const [tab, setTab] = useState<"week" | "descriptions" | "dates">("week");
   const [day, setDay] = useState(1);
   const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -81,7 +81,7 @@ export default function ScheduleAdminView() {
 
       <div className="save-bar">
         <div className="seg seg-3" role="tablist">
-          {([["week", "Weekly classes"], ["dates", "Special dates"]] as const).map(([k, label]) => (
+          {([["week", "Weekly classes"], ["descriptions", "Descriptions"], ["dates", "Special dates"]] as const).map(([k, label]) => (
             <button key={k} className={tab === k ? "is-on" : ""} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
@@ -159,6 +159,7 @@ export default function ScheduleAdminView() {
         </div>
       )}
 
+      {tab === "descriptions" && <DescriptionsTab cfg={cfg} edit={edit} />}
       {tab === "dates" && <DatesTab cfg={cfg} edit={edit} date={date} setDate={setDate} teacherName={teacherName} />}
     </>
   );
@@ -191,6 +192,38 @@ function SlotRow({ slot, teachers, onChange, onRemove }: {
         <span className="muted small">Free</span>
       </label>
       <button className="text-link small" onClick={onRemove}>Remove</button>
+    </div>
+  );
+}
+
+// One short description per class name. It shows when a visitor taps the class title on the schedule.
+function DescriptionsTab({ cfg, edit }: { cfg: SiteConfig; edit: (fn: (n: SiteConfig) => void) => void }) {
+  const todayISO = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const names = new Map<string, { name: string; special: boolean }>();
+  for (const day of cfg.week) for (const s of day) names.set(s.name.trim().toLowerCase(), { name: s.name.trim(), special: false });
+  for (const [d, list] of Object.entries(cfg.extraClasses)) {
+    if (d < todayISO) continue;
+    for (const s of list) { const k = s.name.trim().toLowerCase(); if (!names.has(k)) names.set(k, { name: s.name.trim(), special: true }); }
+  }
+  const list = [...names.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+  return (
+    <div className="admin-panel">
+      <p className="muted small">Shown when someone taps the class title on the schedule. One text per class name, used on every day that class appears. Leave it empty to show nothing. Keep it to one or two sentences.</p>
+      {list.map(([k, v]) => (
+        <div className="desc-row" key={k}>
+          <div><b>{v.name}</b>{v.special && <span className="chip chip-pink"> Special</span>}</div>
+          <textarea
+            className="admin-input"
+            rows={2}
+            maxLength={400}
+            aria-label={`Description of ${v.name}`}
+            value={cfg.descriptions?.[k] ?? ""}
+            placeholder="Short description"
+            onChange={(e) => edit((n) => { n.descriptions = { ...(n.descriptions ?? {}), [k]: e.target.value }; })}
+          />
+        </div>
+      ))}
+      {list.length === 0 && <p className="muted">No classes yet.</p>}
     </div>
   );
 }

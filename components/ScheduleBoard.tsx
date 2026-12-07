@@ -22,6 +22,7 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
   const [week, setWeek] = useState(0); // 0 = opening week
   const [base, setBase] = useState(0);   // the visitor's current week: browsing runs from here to base + WEEKS_AHEAD
   const [ready, setReady] = useState(false);
+  const [openClass, setOpenClass] = useState("");
   const [dir, setDir] = useState<"next" | "prev">("next");
   const [touch, setTouch] = useState<{ x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<string>(OPENING_DATE);
@@ -179,7 +180,16 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
               <div className="muted small">{c.duration}</div>
             </div>
             <div>
-              <div className="class-name">{c.name}{c.free && <span className="pill pill-free"> Free</span>}</div>
+              {c.desc ? (
+                <button type="button" className="class-name class-name-btn" aria-expanded={openClass === selected + "_" + c.time} onClick={() => setOpenClass(openClass === selected + "_" + c.time ? "" : selected + "_" + c.time)}>
+                  {c.name}
+                  {c.special && <span className="pill pill-special">SPECIAL</span>}
+                  {c.free && <span className="pill pill-free"> Free</span>}
+                  <span className="class-chev" aria-hidden="true">{openClass === selected + "_" + c.time ? "▲" : "▼"}</span>
+                </button>
+              ) : (
+                <div className="class-name">{c.name}{c.special && <span className="pill pill-special">SPECIAL</span>}{c.free && <span className="pill pill-free"> Free</span>}</div>
+              )}
               <div className="muted small">{c.type}<span className="teacher-inline"> · {c.teacher}{c.sub ? " (sub)" : ""}</span></div>
               <span className="pill pill-inline">{c.level}</span>
             </div>
@@ -197,6 +207,12 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
               <a href={`/book?class=${encodeURIComponent(selected + "_" + c.time)}`} className="btn btn-primary btn-sm class-book">
                 Book
               </a>
+            )}
+            {c.desc && openClass === selected + "_" + c.time && (
+              <div className="class-desc">
+                {c.desc}
+                <div className="muted small">{c.duration} · {c.level} · with {c.teacher}{c.sub ? " (sub)" : ""}</div>
+              </div>
             )}
           </div>
         ))}

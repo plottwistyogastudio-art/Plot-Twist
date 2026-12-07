@@ -2,6 +2,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { CLASS_TYPES, defaultConfig, type SiteConfig, type SlotRec } from "@/data/schedule";
 import type { TeacherRec } from "@/data/teachers";
+import { DEFAULT_DESCRIPTIONS, descKey } from "@/data/classInfo";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -123,7 +124,16 @@ export function validateConfig(raw: unknown): Result {
   if (cancelledIn.length > 600) return fail("Invalid cancelled classes.");
   const cancelledClasses = [...new Set(cancelledIn.map((k) => str(k, 16)).filter((k) => KEY.test(k)))].sort();
 
-  return { ok: true, config: { teachers, week, closedDates, extraClasses, substitutes, cancelledClasses } };
+  // class descriptions: saved ones win, an empty text hides the default
+  const descIn = r.descriptions && typeof r.descriptions === "object" ? Object.entries(r.descriptions as Record<string, unknown>) : [];
+  if (descIn.length > 200) return fail("Too many class descriptions.");
+  const descriptions: Record<string, string> = { ...DEFAULT_DESCRIPTIONS };
+  for (const [k, v] of descIn) {
+    const key = descKey(str(k, 60));
+    if (key && typeof v === "string") descriptions[key] = v.trim().slice(0, 400);
+  }
+
+  return { ok: true, config: { teachers, week, closedDates, extraClasses, substitutes, cancelledClasses, descriptions } };
 }
 
 // Current config (falls back to the built-in defaults if nothing is saved yet or the table is missing)

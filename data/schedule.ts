@@ -1,6 +1,7 @@
 import { toISO } from "@/lib/dates";
 import { defaultTeachers, type TeacherRec } from "@/data/teachers";
 import { applyLaunchTimetable } from "@/data/timetable";
+import { DEFAULT_DESCRIPTIONS, descKey } from "@/data/classInfo";
 
 export const CLASS_TYPES = ["Vinyasa", "Slow Flow", "Hatha", "Hatha Vinyasa", "Power Yoga", "Yin", "Restorative", "Prenatal", "Mat Pilates"] as const;
 export type ClassTypeName = (typeof CLASS_TYPES)[number];
@@ -16,6 +17,8 @@ export type ClassSession = {
   sub?: boolean;       // taught by a sub (another coach) on this date: the site adds "(sub)" after the name
   cancelled?: boolean; // cancelled for this date only (e.g. too few people)
   free?: boolean;      // 0 credit: any signed-in member can book, no credit needed
+  desc?: string;       // short description, shown when the class title is tapped
+  special?: boolean;   // a one-off class (workshop, special date): shown with a SPECIAL tag
 };
 
 // One class as stored (points at a teacher by id, so renaming a teacher updates every class)
@@ -37,6 +40,7 @@ export type SiteConfig = {
   extraClasses: Record<string, SlotRec[]>; // one-off classes on a date
   substitutes: Record<string, string>;     // "YYYY-MM-DD_HH:MM" -> teacher id (cover for one class)
   cancelledClasses: string[];              // "YYYY-MM-DD_HH:MM": this one class is cancelled (stays visible, cannot be booked)
+  descriptions: Record<string, string>;    // class name (lower case) -> short description
 };
 
 // Used until a schedule is saved in the admin page (or if the database is unreachable).
@@ -47,6 +51,7 @@ export const defaultConfig: SiteConfig = applyLaunchTimetable({
   extraClasses: {},
   substitutes: {},
   cancelledClasses: [],
+  descriptions: DEFAULT_DESCRIPTIONS,
 });
 
 // ---- Opening + how far ahead visitors can browse ----
@@ -60,13 +65,17 @@ export const TEACHER_TBA = "Teacher TBA";
 export function getClasses(date: Date, cfg: SiteConfig = defaultConfig): ClassSession[] {
   const iso = toISO(date);
   if (cfg.closedDates.includes(iso)) return [];
-  const slots = [...(cfg.week[date.getUTCDay()] ?? []), ...(cfg.extraClasses[iso] ?? [])];
+  const extras = cfg.extraClasses[iso] ?? [];
+  const slots = [...(cfg.week[date.getUTCDay()] ?? []), ...extras];
   return slots
-    .map(({ teacherId, ...c }) => {
+    .map((slot) => {
+      const { teacherId, ...c } = slot;
+      const special = extras.includes(slot);
+      const desc = (cfg.descriptions ?? {})[descKey(c.name)];
       const id = cfg.substitutes[`${iso}_${c.time}`] || teacherId;
       const cancelled = (cfg.cancelledClasses ?? []).includes(`${iso}_${c.time}`);
       const sub = !!cfg.substitutes[`${iso}_${c.time}`] && id !== teacherId;
-      return { ...c, teacher: cfg.teachers.find((t) => t.id === id)?.name ?? TEACHER_TBA, ...(sub ? { sub: true } : {}), ...(cancelled ? { cancelled: true } : {}) };
+      return { ...c, teacher: cfg.teachers.find((t) => t.id === id)?.name ?? TEACHER_TBA, ...(sub ? { sub: true } : {}), ...(cancelled ? { cancelled: true } : {}), ...(desc ? { desc } : {}), ...(special ? { special: true } : {}) };
     })
     .sort((a, b) => a.time.localeCompare(b.time));
 }

@@ -1,0 +1,32 @@
+// Short descriptions shown when someone taps a class title. Key = class name in lower case.
+// Admin → Schedule → Descriptions can change or clear any of them (what is saved there wins over this list).
+export const DEFAULT_DESCRIPTIONS: Record<string, string> = {
+  "morning flow": "An easy flowing start to your week. Wake the body up, link breath with movement, and head into the day feeling awake.",
+  "mindful flow": "Slow, attentive movement. Stay with your breath and notice how your body feels in each pose.",
+  "breathe & build": "Begin with the breath, then build strength and focus pose by pose. A steady, energising flow.",
+  "afterwork vinyasa": "Shake off the workday with a flow that moves with your breath. Strong enough to release the stress, calm enough to leave lighter.",
+  "evening unwind": "Wind down with gentle, flowing movement. A soft landing before you head home.",
+  "plot flow": "Our signature flow. Breath-led movement that builds warmth and focus, with a little twist along the way.",
+  "mid morning flow": "A relaxed mid-morning flow to move, stretch and reset for the rest of your day.",
+  "power hour": "A strong, sweaty hour with longer holds and real strength work. For those who already move regularly.",
+  "twist & unwind": "A playful flow with a bit of fun in every move. Don't take it too seriously, laugh a little, and unwind as you go.",
+  "golden age": "A slow, supportive flow made for ages 50 and up. Gentle on the joints, with time to settle into each pose and plenty of options to make it your own.",
+  "plot twist flow": "Our signature flow. Breath-led movement that builds warmth and focus, with a little twist along the way.",
+  "yin yang": "Flow from a dynamic yang to a passive yin. We start by moving and building warmth, then slow down into long, quiet holds. A balanced way to close the day.",
+  "sweat & sigh": "Move, sweat, then let it all out with a long exhale. A flowing class that warms you up and calms you down.",
+  "align & hold": "Learn the poses properly. Holds and alignment cues, with smooth transitions. Beginner-friendly.",
+  "basic hatha": "The foundations at a gentle pace: posture, alignment and breath. A good place to start.",
+  "slow burn": "Longer holds that build heat slowly. Steady, strengthening and satisfying.",
+  "ebb & flow": "Rise and fall with the breath. A flowing class that ends the week with ease.",
+  "slow morning stretch": "Gentle stretching to open the body and ease into the weekend.",
+  "wild card": "A surprise class. Your teacher picks the flow, so expect something different every time.",
+  "twist of fate flow": "A flow with a few surprises along the way. Move with what comes up, one breath at a time.",
+  "sweat plot": "A dynamic flow that builds heat and strength. Come ready to work.",
+  "the foundation": "The building blocks of yoga: posture, alignment and breath. For beginners, or anyone who wants a stronger base.",
+  "easy like sunday morning": "A slow, easy Sunday morning flow. No rush, no pressure.",
+  "yoga for men": "Yoga made for men. A strong but friendly class that works on the tight spots, mainly hips, hamstrings and shoulders, so you move better in daily life.",
+  "flow & glow": "A bright, energising flow to end the weekend feeling good.",
+  "the last sun": "Look back on the past 12 months with 12 rounds of Surya Namaskar (sun salutation), one for each month. Thank the sun, and thank the year, for everything it brought.",
+  "the first sun": "Honour the first sun of the year with 108 rounds of Surya Namaskar (sun salutation). A traditional way to begin the year with gratitude.",
+};
+export const descKey = (name: string) => name.trim().toLowerCase();
