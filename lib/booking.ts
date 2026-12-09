@@ -102,6 +102,7 @@ export async function bookClass(userId: string, key: string): Promise<BookResult
   if (!cls) return { status: "error", message: "This class does not exist." };
   if (cls.iso < OPENING_DATE) return { status: "error", message: "Bookings are not open for this date." };
   if (cls.session.cancelled) return { status: "error", message: "This class has been cancelled." };
+  if (cls.session.invite) return { status: "error", message: "This is an invitation-only event. Open your invitation in Events and reply there." };
   const start = classStart(key);
   if (start.getTime() < Date.now()) return { status: "error", message: "This class has already started." };
 

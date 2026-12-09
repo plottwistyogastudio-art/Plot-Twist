@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, forbidden } from "@/lib/admin";
 import { supabaseAdmin } from "@/lib/supabase";
-import { deliver, getInvites, letterOf, saveInvites, type Guest } from "@/lib/invite";
+import { classKeyOf, deliver, getInvites, letterOf, saveInvites, syncBooking, type Guest } from "@/lib/invite";
+import { getConfig, saveConfig } from "@/lib/config";
 
 const view = (g: Guest) => ({ ...g, letter: letterOf(g.name) });
 
@@ -15,7 +16,11 @@ export async function GET(req: Request) {
     const { data } = await supabaseAdmin().from("profiles").select("id,full_name,email,whatsapp").or(`full_name.ilike.%${q}%,email.ilike.%${q}%`).limit(12);
     members = (data ?? []).map((m) => ({ id: m.id, name: m.full_name || m.email || "Member", whatsapp: m.whatsapp || "", email: m.email || "" }));
   }
-  return NextResponse.json({ events: list.map((e) => ({ ...e, guests: e.guests.map(view) })), members });
+  const cfg = await getConfig();
+  return NextResponse.json({
+    events: list.map((e) => ({ ...e, guests: e.guests.map(view), onSchedule: (cfg.extraClasses[e.date] ?? []).some((s) => s.invite === e.id) })),
+    members,
+  });
 }
 
 // POST { eventId, action: "invite" | "remove" | "remind" | "max" | "rsvpBy", ... }
@@ -45,7 +50,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, results });
   }
   if (b.action === "remove") {
+    const gone = ev.guests.find((g) => g.userId === b.userId);
     ev.guests = ev.guests.filter((g) => g.userId !== b.userId);
+    if (gone) await syncBooking(ev, { ...gone, status: "declined" }).catch(() => {});
     await saveInvites(list, admin.email ?? null);
     return NextResponse.json({ ok: true });
   }
@@ -59,6 +66,19 @@ export async function POST(req: Request) {
     }
     await saveInvites(list, admin.email ?? null);
     return NextResponse.json({ ok: true, results });
+  }
+  if (b.action === "schedule") {
+    // Put the event on the schedule as an invitation-only class (taught by Betty) and book everyone who already said yes
+    const cfg = await getConfig();
+    if ((cfg.extraClasses[ev.date] ?? []).some((s) => s.invite === ev.id)) return NextResponse.json({ error: "It is already on the schedule." }, { status: 400 });
+    const betty = cfg.teachers.find((t) => /betty/i.test(t.name));
+    const clash = [...(cfg.week[new Date(`${ev.date}T00:00:00Z`).getUTCDay()] ?? []), ...(cfg.extraClasses[ev.date] ?? [])].find((s) => s.time === ev.time);
+    if (clash) return NextResponse.json({ error: `There is already a class at ${ev.time} on that day (${clash.name}). Move or remove it first.` }, { status: 400 });
+    const next = { ...cfg, extraClasses: { ...cfg.extraClasses, [ev.date]: [...(cfg.extraClasses[ev.date] ?? []), { time: ev.time, name: ev.title, type: "Vinyasa" as const, duration: "120 min", level: "All levels", teacherId: betty?.id ?? "", free: true, invite: ev.id }] } };
+    const { error } = await saveConfig(next, admin.email ?? null);
+    if (error) return NextResponse.json({ error: "Could not save the schedule." }, { status: 500 });
+    for (const g of ev.guests.filter((x) => x.status === "going")) await syncBooking(ev, g).catch(() => {});
+    return NextResponse.json({ ok: true, key: classKeyOf(ev), betty: !!betty });
   }
   if (b.action === "max") {
     const n = Math.floor(Number(b.value));

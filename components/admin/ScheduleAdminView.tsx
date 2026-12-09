@@ -66,6 +66,13 @@ export default function ScheduleAdminView() {
     }
   }
 
+  // Cancelling a class happens right away on the server (bookings cancelled, credits returned), so mirror it here without marking the page as unsaved
+  function setCancelled(key: string, on: boolean) {
+    const fix = (c: SiteConfig): SiteConfig => ({ ...c, cancelledClasses: on ? [...new Set([...(c.cancelledClasses ?? []), key])].sort() : (c.cancelledClasses ?? []).filter((k) => k !== key) });
+    setCfg((c) => (c ? fix(c) : c));
+    setSaved((j) => { try { return JSON.stringify(fix(JSON.parse(j))); } catch { return j; } });
+  }
+
   if (!cfg) return <p className="muted">{msg ? msg.text : "Loading…"}</p>;
 
   const teacherName = (id: string) => cfg.teachers.find((t) => t.id === id)?.name ?? "Teacher TBA";
@@ -160,7 +167,7 @@ export default function ScheduleAdminView() {
       )}
 
       {tab === "descriptions" && <DescriptionsTab cfg={cfg} edit={edit} />}
-      {tab === "dates" && <DatesTab cfg={cfg} edit={edit} date={date} setDate={setDate} teacherName={teacherName} />}
+      {tab === "dates" && <DatesTab cfg={cfg} edit={edit} date={date} setDate={setDate} teacherName={teacherName} onCancelState={setCancelled} />}
     </>
   );
 }
@@ -228,9 +235,24 @@ function DescriptionsTab({ cfg, edit }: { cfg: SiteConfig; edit: (fn: (n: SiteCo
   );
 }
 
-function DatesTab({ cfg, edit, date, setDate, teacherName }: {
-  cfg: SiteConfig; edit: (fn: (n: SiteConfig) => void) => void; date: string; setDate: (d: string) => void; teacherName: (id: string) => string;
+function DatesTab({ cfg, edit, date, setDate, teacherName, onCancelState }: {
+  cfg: SiteConfig; edit: (fn: (n: SiteConfig) => void) => void; date: string; setDate: (d: string) => void; teacherName: (id: string) => string; onCancelState: (key: string, on: boolean) => void;
 }) {
+  const [note, setNote] = useState("");
+  const [busyKey, setBusyKey] = useState("");
+  async function cancelToggle(key: string, name: string, cancelled: boolean) {
+    const ask = cancelled ? `Put "${name}" back on sale?` : `Cancel "${name}" on this date? Everyone booked is cancelled, credits go back in full, and they get a message.`;
+    if (!confirm(ask)) return;
+    setBusyKey(key); setNote("");
+    const r = await authFetch(`/api/admin/classes/${encodeURIComponent(key)}`, { method: "POST", body: JSON.stringify({ action: cancelled ? "reopen" : "cancel" }) });
+    const j = await r.json().catch(() => ({}));
+    setBusyKey("");
+    if (!r.ok) { setNote(j.message ?? "Could not do that. Try again."); return; }
+    onCancelState(key, !cancelled);
+    setNote(cancelled ? "Class is back on sale." : `Class cancelled. ${j.booked ?? 0} booking(s) cancelled and refunded, ${j.waitlist ?? 0} on the waitlist cleared.`);
+  }
+  // the next 31 days, so any class in the coming month can be cancelled or covered
+  const strip = Array.from({ length: 31 }, (_, i) => new Date(Date.now() + 7 * 3600_000 + i * 86400_000).toISOString().slice(0, 10));
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const dow = valid ? parseISO(date).getUTCDay() : 0;
   const closed = valid && cfg.closedDates.includes(date);
@@ -264,8 +286,24 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
             </div>
           </div>
         )}
+        <div className="date-strip" role="group" aria-label="Next 30 days">
+          {strip.map((d) => {
+            const dt = parseISO(d);
+            const closedD = cfg.closedDates.includes(d);
+            const flags = [...(cfg.week[dt.getUTCDay()] ?? []), ...(cfg.extraClasses[d] ?? [])].some((s) => (cfg.cancelledClasses ?? []).includes(`${d}_${s.time}`) || !!cfg.substitutes[`${d}_${s.time}`]);
+            return (
+              <button key={d} type="button" className={`date-chip ${d === date ? "is-on" : ""} ${closedD ? "is-closed" : ""}`} onClick={() => setDate(d)}>
+                <span className="small">{WEEKDAYS_SHORT[dt.getUTCDay()]}</span>
+                <b>{dt.getUTCDate()}</b>
+                <span className="small">{["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getUTCMonth()]}</span>
+                {(flags || closedD) && <i className="date-dot" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+        {note && <p className="flow-note" role="status">{note}</p>}
         <label className="field">
-          <span>Pick a date</span>
+          <span>Or pick any other date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         {!valid && <p className="muted admin-gap">Pick a date to close the studio, swap a teacher for one class, or add a one-off class such as a workshop.</p>}
@@ -287,8 +325,9 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
               <>
                 {regular.map((s) => {
                   const key = `${date}_${s.time}`;
+                  const isCancelled = (cfg.cancelledClasses ?? []).includes(key);
                   return (
-                    <div key={key} className="admin-row">
+                    <div key={key} className={`admin-row ${isCancelled ? "is-cancelled" : ""}`}>
                       <div className="admin-time">{s.time}</div>
                       <div className="grow">
                         <b>{s.name}</b>
@@ -303,13 +342,18 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
                         <option value="">Regular teacher</option>
                         {cfg.teachers.map((t) => <option key={t.id} value={t.id}>Sub: {t.name || "(no name)"}</option>)}
                       </select>
+                      <button className="btn btn-outline btn-sm" disabled={busyKey === key} onClick={() => cancelToggle(key, s.name, isCancelled)}>{isCancelled ? "Reopen" : "Cancel class"}</button>
                     </div>
                   );
                 })}
                 {regular.length === 0 && extras.length === 0 && <p className="muted">No regular classes on this day.</p>}
 
                 {extras.length > 0 && <h3 className="card-title admin-gap">One-off classes</h3>}
-                {extras.map((s, i) => (
+                {extras.map((s, i) => {
+                  const k = `${date}_${s.time}`;
+                  const isC = (cfg.cancelledClasses ?? []).includes(k);
+                  return (
+                  <div key={i}>
                   <SlotRow
                     key={i}
                     slot={s}
@@ -317,7 +361,11 @@ function DatesTab({ cfg, edit, date, setDate, teacherName }: {
                     onChange={(p) => edit((n) => { Object.assign(n.extraClasses[date][i], p); })}
                     onRemove={() => edit((n) => { n.extraClasses[date].splice(i, 1); if (!n.extraClasses[date].length) delete n.extraClasses[date]; })}
                   />
-                ))}
+                  {s.invite && <p className="muted small">Invitation-only: guests who reply yes are booked automatically (Admin → Invitations).</p>}
+                  <button className="btn btn-outline btn-sm" disabled={busyKey === k} onClick={() => cancelToggle(k, s.name, isC)}>{isC ? "Reopen this class" : "Cancel this class"}</button>
+                  </div>
+                  );
+                })}
                 <div className="admin-gap">
                   <button className="btn btn-outline btn-sm" onClick={() => edit((n) => { (n.extraClasses[date] ??= []).push({ ...blankSlot(), time: "14:00", name: "Special class" }); })}>+ Add one-off class</button>
                 </div>

@@ -101,3 +101,18 @@ export async function deliver(ev: InviteEvent, g: Guest, kind: "invite" | "remin
 }
 
 export const todayJ = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+
+// ---- Schedule link: guests who say yes are booked into the class on the schedule (no credit, no 12-mat limit) ----
+export const classKeyOf = (ev: InviteEvent) => `${ev.date}_${ev.time}`;
+
+export async function syncBooking(ev: InviteEvent, g: Guest) {
+  const db = supabaseAdmin();
+  const key = classKeyOf(ev);
+  const { data: rows } = await db.from("bookings").select("id").eq("user_id", g.userId).eq("class_key", key).in("status", ["booked", "waitlist"]);
+  if (g.status === "going") {
+    if (rows?.length) return;
+    await db.from("bookings").insert({ user_id: g.userId, class_key: key, status: "booked", pack_id: null });
+  } else if (rows?.length) {
+    await db.from("bookings").update({ status: "cancelled" }).in("id", rows.map((r) => r.id));
+  }
+}

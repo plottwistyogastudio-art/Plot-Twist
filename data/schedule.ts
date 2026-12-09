@@ -19,6 +19,7 @@ export type ClassSession = {
   free?: boolean;      // 0 credit: any signed-in member can book, no credit needed
   desc?: string;       // short description, shown when the class title is tapped
   special?: boolean;   // a one-off class (workshop, special date): shown with a SPECIAL tag
+  invite?: string;     // invitation-only event id: only guests who said yes are booked (see lib/invite.ts)
 };
 
 // One class as stored (points at a teacher by id, so renaming a teacher updates every class)
@@ -30,6 +31,7 @@ export type SlotRec = {
   level: string;
   teacherId: string;
   free?: boolean;
+  invite?: string;
 };
 
 // Everything the admin can edit. Saved in the database (table site_config).

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase";
-import { getInvites, letterOf, saveInvites } from "@/lib/invite";
+import { getInvites, letterOf, saveInvites, syncBooking } from "@/lib/invite";
 import { notifyStudio } from "@/lib/notify";
 
 async function load(req: Request, id: string) {
@@ -39,6 +39,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   me.status = status; me.bring = bring; me.respondedAt = new Date().toISOString();
   await saveInvites(list, null);
+  await syncBooking(ev, me).catch((e) => console.error("Invite booking sync failed", e));
   const going = ev.guests.filter((g) => g.status === "going").length;
   notifyStudio(`${ev.title}: ${me.name} ${status === "going" ? `is going${bring ? `, bringing ${bring}` : ""}` : "can't make it"}.\n${going} going so far, ${ev.guests.filter((g) => g.status === "invited").length} not replied.`);
   return NextResponse.json({ ok: true, status, bring });

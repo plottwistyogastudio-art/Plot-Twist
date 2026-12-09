@@ -4,7 +4,7 @@ import { authFetch } from "@/lib/supabase";
 import { saveXlsx } from "@/lib/xlsx";
 
 type G = { userId: string; name: string; letter: string; whatsapp: string; email: string; status: "invited" | "going" | "declined"; bring: string; sentVia?: string; sentAt?: string };
-type Ev = { id: string; title: string; date: string; time: string; rsvpBy: string; maxGuests: number; guests: G[] };
+type Ev = { onSchedule?: boolean; id: string; title: string; date: string; time: string; rsvpBy: string; maxGuests: number; guests: G[] };
 type M = { id: string; name: string; whatsapp: string; email: string };
 type Pending = { m: M; left: number };
 
@@ -82,6 +82,10 @@ export default function InvitesAdminView() {
     if (!confirm(`Remove ${g.name} from the guest list?`)) return;
     if (await act({ action: "remove", userId: g.userId })) setMsg(`${g.name} removed.`);
   }
+  async function putOnSchedule() {
+    const j = await act({ action: "schedule" });
+    if (j) setMsg(`Added to the schedule on ${ev!.date} at ${ev!.time}, invitation only.${j.betty ? "" : " I could not find a coach called Betty, so the teacher is still empty. Pick her in Schedule → Dates."} Guests who said yes are booked.`);
+  }
   function download() {
     const rows = [["Name", "Letter", "RSVP", "Bringing", "WhatsApp", "Email", "Invitation"], ...ev!.guests.map((g) => [g.name, g.letter, label[g.status], g.bring, g.whatsapp, g.email, via(g.sentVia)])];
     saveXlsx(rows, `guest-list-${ev!.id}.xlsx`, { name: "Guests", widths: [24, 8, 10, 28, 18, 28, 26], head: [0] });
@@ -103,6 +107,13 @@ export default function InvitesAdminView() {
         </div>
       </div>
       {msg && <p className="flow-note" role="status">{msg}</p>}
+      {!ev.onSchedule && (
+        <div className="admin-panel">
+          <b>Not on the schedule yet</b>
+          <p className="muted small">Add it to the website schedule as an invitation-only class. Only guests who reply &quot;I&apos;ll be there&quot; are booked into it, automatically.</p>
+          <div><button className="btn btn-primary btn-sm" disabled={busy} onClick={putOnSchedule}>Add to schedule</button></div>
+        </div>
+      )}
       <p className="muted small">Invitation only. Sat 19 Dec, 3 PM. Replies due {ev.rsvpBy}. Ticking someone sends the WhatsApp invitation (with the poster) after 10 seconds, so you can still undo. If there is no WhatsApp number it goes by email.</p>
 
       <div className="admin-stats">

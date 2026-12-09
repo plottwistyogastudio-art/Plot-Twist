@@ -183,12 +183,12 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
               {c.desc ? (
                 <button type="button" className="class-name class-name-btn" aria-expanded={openClass === selected + "_" + c.time} onClick={() => setOpenClass(openClass === selected + "_" + c.time ? "" : selected + "_" + c.time)}>
                   {c.name}
-                  {c.special && <span className="pill pill-special">SPECIAL</span>}
+                  {c.special && <span className="pill pill-special">{c.invite ? "INVITE ONLY" : "SPECIAL"}</span>}
                   {c.free && <span className="pill pill-free"> Free</span>}
                   <span className="class-chev" aria-hidden="true">{openClass === selected + "_" + c.time ? "▲" : "▼"}</span>
                 </button>
               ) : (
-                <div className="class-name">{c.name}{c.special && <span className="pill pill-special">SPECIAL</span>}{c.free && <span className="pill pill-free"> Free</span>}</div>
+                <div className="class-name">{c.name}{c.special && <span className="pill pill-special">{c.invite ? "INVITE ONLY" : "SPECIAL"}</span>}{c.free && <span className="pill pill-free"> Free</span>}</div>
               )}
               <div className="muted small">{c.type}<span className="teacher-inline"> · {c.teacher}{c.sub ? " (sub)" : ""}</span></div>
               <span className="pill pill-inline">{c.level}</span>
@@ -199,6 +199,8 @@ export default function ScheduleBoard({ config }: { config: SiteConfig }) {
             </div>
             {c.cancelled ? (
               <button type="button" className="btn btn-outline btn-sm class-book is-reserved" disabled>Cancelled</button>
+            ) : c.invite && !mine[selected + "_" + c.time] ? (
+              <a href="/events" className="btn btn-outline btn-sm class-book is-reserved">🔒 Invitation only</a>
             ) : mine[selected + "_" + c.time] ? (
               <button type="button" className="btn btn-outline btn-sm class-book is-reserved" disabled>
                 {mine[selected + "_" + c.time] === "waitlist" ? "Waitlisted" : "Reserved"}

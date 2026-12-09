@@ -32,6 +32,7 @@ function cleanSlots(raw: unknown, teacherIds: Set<string>, where: string): { slo
       time, name, type: r.type as SlotRec["type"], duration: `${mins} min`, level: str(r?.level, 40),
       teacherId: teacherIds.has(teacherId) ? teacherId : "",
       ...(r?.free === true ? { free: true } : {}),
+      ...(typeof r?.invite === "string" && /^[a-z0-9-]{1,40}$/.test(r.invite) ? { invite: r.invite } : {}),
     });
   }
   slots.sort((a, b) => a.time.localeCompare(b.time));
