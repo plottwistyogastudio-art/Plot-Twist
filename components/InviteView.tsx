@@ -51,7 +51,7 @@ export default function InviteView({ id }: { id: string }) {
         <li>🧘 Flow with Betty, then play and feast</li>
         <li>👗 Dress code: red or green is a must. Christmas accents are a bonus.</li>
         <li>🧘‍♀️ Please bring your own mat if you could, so others can use the studio mats.</li>
-        {ev.potluck && <li>🍽 Potluck: bring anything yummy that starts with <b className="inv-letter">{me.letter}</b>. Snack, food or drink, your pick (sate and spaghetti both work for S).</li>}
+        {ev.potluck && <li>🍽 Potluck: bring anything yummy that starts with <b className="inv-letter">{me.letter}</b>. Snack, food or drink, your pick (sate and spaghetti both work for S). Please make it enough for about 15 people.</li>}
       </ul>
       {ev.potluck && me.status !== "declined" && (
         <label className="inv-field">What will you bring?

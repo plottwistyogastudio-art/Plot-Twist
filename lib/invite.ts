@@ -62,7 +62,7 @@ export function inviteText(ev: InviteEvent, g: Guest) {
     `📅 ${fmtDay(ev.date)}, ${fmtTime(ev.time)} · ${ev.place}`,
     "🧘 Flow with Betty, then play and feast",
     "👗 Red or green is a must, Christmas accents are a bonus",
-    ev.potluck ? `🍽 Potluck: bring something yummy that starts with ${letterOf(g.name)}` : "",
+    ev.potluck ? `🍽 Potluck: bring something yummy that starts with ${letterOf(g.name)}, enough for about 15 people` : "",
     "🧘‍♀️ Please bring your own mat if you could, so others can use the studio mats",
     "",
     `Open your invitation and let us know by ${fmtDay(ev.rsvpBy)}:`,
