@@ -998,3 +998,21 @@ select.admin-input { padding-right: 8px; }
 .class-desc .muted { margin-top: 6px; }
 .desc-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
 @media (max-width: 700px) { .desc-row { grid-template-columns: 1fr; } }
+
+/* Invitation-only events */
+.inv-list { display: grid; gap: 16px; margin-top: 28px; max-width: 560px; }
+.inv-card { display: flex; flex-direction: column; gap: 6px; padding: 22px 24px; border-radius: 20px; border: 2px solid var(--line-strong); text-decoration: none; }
+.inv-tag { font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+.inv-title { font-family: var(--font-display), Georgia, serif; font-size: 30px; line-height: 1.1; }
+.inv-when, .inv-note { font-size: 15px; }
+.inv-card.is-open { background: linear-gradient(135deg, #b3202a, #1f6b44); color: #fff7ea; border-color: transparent; }
+.inv-card.is-open:hover { color: #fff7ea; transform: translateY(-2px); }
+.inv-cta { margin-top: 8px; font-weight: 700; }
+.inv-card.is-locked { background: #ece8e0; color: #8b857b; filter: grayscale(1); cursor: not-allowed; user-select: none; }
+.inv-wrap { max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
+.inv-poster { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.inv-facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.inv-letter { display: inline-block; min-width: 1.4em; text-align: center; background: #b3202a; color: #fff; border-radius: 8px; padding: 0 6px; }
+.inv-field { display: grid; gap: 6px; font-weight: 600; }
+.inv-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.inv-bring { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }

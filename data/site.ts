@@ -24,6 +24,7 @@ export const nav = [
   { href: "/packages", label: "Packages" },
   { href: "/teachers", label: "Teachers" },
   { href: "/class-guide", label: "Class Guide" },
+  { href: "/events", label: "Events" },
 ];
 
 // Real chat link once a number is set (with a friendly first message)
