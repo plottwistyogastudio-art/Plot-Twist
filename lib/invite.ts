@@ -28,7 +28,7 @@ export type InviteEvent = {
 export const defaultInvites: InviteEvent[] = [
   {
     id: "merry-twisted", title: "Merry & Twisted", blurb: "Flow with Betty, then play and feast. You're on the list!",
-    date: "2026-12-19", time: "15:00", place: "Plot Twist Studio, Lippo Karawaci", rsvpBy: "2026-12-10", maxGuests: 20,
+    date: "2026-12-19", time: "15:00", place: "Plot Twist Studio, Lippo Karawaci", rsvpBy: "2026-12-11", maxGuests: 20,
     poster: "/events/merry-twisted.jpg", potluck: true, guests: [],
   },
 ];
@@ -39,7 +39,11 @@ export async function getInvites(): Promise<InviteEvent[]> {
   try {
     const { data } = await supabaseAdmin().from("site_config").select("value").eq("key", KEY).maybeSingle();
     const items = (data?.value as { items?: InviteEvent[] } | null)?.items;
-    if (Array.isArray(items) && items.length) return items;
+    if (Array.isArray(items) && items.length) {
+      // the reply-by date was corrected from Thu 10 Dec to Fri 11 Dec after the list was first saved
+      for (const e of items) if (e.id === "merry-twisted" && e.rsvpBy === "2026-12-10") e.rsvpBy = "2026-12-11";
+      return items;
+    }
   } catch { /* fall back to the default */ }
   return structuredClone(defaultInvites);
 }
