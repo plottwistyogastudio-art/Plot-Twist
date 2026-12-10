@@ -7,13 +7,13 @@ import { packLabel, findClass, classStart } from "@/lib/booking-shared";
 import { buildIcs, downloadFile } from "@/lib/ics";
 import { formatFullDay, parseISO } from "@/lib/dates";
 import { formatIDR } from "@/data/packages";
-import { REFERRAL_DISCOUNT_PCT, REFERRAL_FRIENDS_PER_REWARD, REFERRAL_REWARD_CLASSES, REFERRAL_REWARD_VALID_DAYS } from "@/data/referral";
+import { REFERRAL_DISCOUNT_PCT, REFERRAL_REWARD_POINTS } from "@/data/referral";
 import { defaultConfig, type SiteConfig } from "@/data/schedule";
 import { GIFT_STORAGE_KEY } from "@/data/giftcards";
 
 type Booking = { id: string; class_key: string; status: "booked" | "waitlist"; mat: "studio" | "own" | null };
 type Pack = { id: string; package_id: string; remaining: number; total: number; expires_at: string | null };
-type Referral = { hasPaid?: boolean; code: string | null; qualified: number; rewards: number; untilNext: number; referredBy: boolean };
+type Referral = { hasPaid?: boolean; code: string | null; qualified: number; points?: number; referredBy: boolean };
 type Profile = { full_name?: string | null; whatsapp?: string | null; birthdate?: string | null; marketing_opt_in?: boolean | null };
 type Me = { email: string; credits: number; points?: number; pointsPerCredit?: number; tier?: { id: string; name: string; multiplier: number }; packs: Pack[]; bookings: Booking[]; profile: Profile | null; referral?: Referral | null };
 type History = {
@@ -208,7 +208,7 @@ export default function AccountView() {
             <div className="flow-card">
               <div className="eyebrow">Invite a friend</div>
               <div className="card-title">Unlock your referral code</div>
-              <p className="muted small">Your personal code appears here after your first package. Invite {REFERRAL_FRIENDS_PER_REWARD} new members and get {REFERRAL_REWARD_CLASSES} free {REFERRAL_REWARD_CLASSES === 1 ? "class" : "classes"}.</p>
+              <p className="muted small">Your personal code appears here after your first package. Every new member who joins with your code earns you {REFERRAL_REWARD_POINTS} points.</p>
             </div>
           )}
           <details className="data-details">
@@ -693,19 +693,18 @@ function HistoryView({ hist, className }: { hist: History | null; className: (ke
 function ReferralCard({ r }: { r: Referral }) {
   const [copied, setCopied] = useState("");
   const link = `${typeof window === "undefined" ? "" : window.location.origin}/book?ref=${r.code}`;
-  const text = `Join me at Plot Twist Studio! Use my code ${r.code} for ${REFERRAL_DISCOUNT_PCT}% off your first regular package: ${link}`;
+  const text = `Join me at Plot Twist Studio! Use my code ${r.code} for ${REFERRAL_DISCOUNT_PCT}% off your first package: ${link}`;
   async function copy(what: string, value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(what); setTimeout(() => setCopied(""), 2000); } catch { /* ignore */ }
   }
-  const cls = REFERRAL_REWARD_CLASSES === 1 ? "free class" : "free classes";
   return (
     <div className="flow-card ref-card">
       <div className="eyebrow">Invite a friend</div>
       <div className="card-title">Your code: {r.code}</div>
       <p className="muted small">
-        Your friend gets {REFERRAL_DISCOUNT_PCT}% off their first regular package (not combinable with First Plot). When {REFERRAL_FRIENDS_PER_REWARD} new members you invited have paid for their first package, you get {REFERRAL_REWARD_CLASSES} {cls} (valid {REFERRAL_REWARD_VALID_DAYS} days).
+        Your friend gets {REFERRAL_DISCOUNT_PCT}% off their first package, trial prices included. For every new member who joins with your code and buys their first package, you get {REFERRAL_REWARD_POINTS} points.
       </p>
-      <p className="small"><b>{r.qualified}</b> {r.qualified === 1 ? "friend" : "friends"} joined · {r.rewards} {r.rewards === 1 ? "reward" : "rewards"} earned · {r.untilNext} more for the next one</p>
+      <p className="small"><b>{r.qualified}</b> {r.qualified === 1 ? "friend" : "friends"} joined · <b>{r.qualified * REFERRAL_REWARD_POINTS}</b> points earned</p>
       <div className="admin-actions">
         <button className="btn btn-outline btn-sm" onClick={() => copy("code", r.code!)}>{copied === "code" ? "Copied" : "Copy code"}</button>
         <button className="btn btn-outline btn-sm" onClick={() => copy("link", link)}>{copied === "link" ? "Copied" : "Copy link"}</button>

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase";
 import { formatIDR, trials } from "@/data/packages";
+import { REFERRAL_DISCOUNT_PCT, REFERRAL_STORAGE_KEY, normaliseCode } from "@/data/referral";
 
 const KEY = "pt_trial_popup";
 const AGAIN_DAYS = 7;
@@ -12,6 +13,8 @@ const AGAIN_DAYS = 7;
 export default function TrialPopup() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [saved, setSaved] = useState(false);
   const skip = path.startsWith("/admin") || path.startsWith("/coach") || path.startsWith("/login") || path.startsWith("/reset-password");
 
   useEffect(() => {
@@ -39,6 +42,14 @@ export default function TrialPopup() {
     return () => window.removeEventListener("keydown", h);
   }, [open]);
 
+  // The code is remembered in this browser and applied automatically once the person has signed up
+  function saveCode() {
+    const c = normaliseCode(code).slice(0, 20);
+    if (!c) return;
+    try { localStorage.setItem(REFERRAL_STORAGE_KEY, c); } catch { /* ignore */ }
+    setSaved(true);
+  }
+
   if (!open || skip) return null;
   return (
     <div className="trial-overlay" onClick={close}>
@@ -56,9 +67,17 @@ export default function TrialPopup() {
             </div>
           ))}
         </div>
-        <Link href="/login?mode=signup&next=%2Fpackages" className="btn btn-primary btn-block" onClick={close}>Sign up to unlock</Link>
+        <Link href="/login?mode=signup&next=%2Fbook" className="btn btn-primary btn-block" onClick={close}>Sign up to unlock</Link>
         <button type="button" className="trial-later" onClick={close}>Maybe later</button>
         <div className="muted small">New members only · one trial per person</div>
+        <details className="trial-ref">
+          <summary>Want another {REFERRAL_DISCOUNT_PCT}% off? Have a referral code?</summary>
+          <div className="trial-ref-row">
+            <input aria-label="Referral code" placeholder="PLOT-XXXXX" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false); }} />
+            <button type="button" className="btn btn-outline btn-sm" onClick={saveCode}>Save</button>
+          </div>
+          {saved && <p className="muted small" role="status">Saved. We&apos;ll apply it once you&apos;ve signed up.</p>}
+        </details>
       </div>
     </div>
   );

@@ -1,8 +1,6 @@
 // Referral programme. Change the numbers here.
 export const REFERRAL_DISCOUNT_PCT = 10;       // new member: % off their first purchase
-export const REFERRAL_FRIENDS_PER_REWARD = 2;  // every 2 new members who pay, the referrer earns a reward
-export const REFERRAL_REWARD_CLASSES = 1;      // free classes per reward
-export const REFERRAL_REWARD_VALID_DAYS = 30;  // how long the reward class is valid
+export const REFERRAL_REWARD_POINTS = 30;      // referrer: points for EACH new member who joins (pays their first package, a trial counts)
 // Can the 10% be combined with the First Plot opening deal? (true = yes)
 export const REFERRAL_ON_FIRST_PLOT = false;
 

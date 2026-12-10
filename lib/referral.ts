@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import {
-  REFERRAL_DISCOUNT_PCT, REFERRAL_FRIENDS_PER_REWARD, REFERRAL_REWARD_CLASSES, REFERRAL_REWARD_VALID_DAYS,
+  REFERRAL_DISCOUNT_PCT, REFERRAL_REWARD_POINTS,
   REFERRAL_ON_FIRST_PLOT, referralPrice,
 } from "@/data/referral";
 
@@ -38,8 +38,9 @@ export async function referralDiscountEligible(userId: string) {
 }
 
 // Price to charge for a package, with the referral discount if it applies.
-export async function priceFor(userId: string, pkg: { price: number; oncePerPerson?: boolean; fixedPrice?: boolean }) {
-  if (pkg.fixedPrice) return { amount: pkg.price, discount: 0 };
+export async function priceFor(userId: string, pkg: { price: number; oncePerPerson?: boolean; fixedPrice?: boolean; trial?: boolean }) {
+  // fixed-price deals take no referral discount, except trial prices (the friend still gets the 10%)
+  if (pkg.fixedPrice && !pkg.trial) return { amount: pkg.price, discount: 0 };
   const eligible = (REFERRAL_ON_FIRST_PLOT || !pkg.oncePerPerson) && (await referralDiscountEligible(userId));
   if (!eligible) return { amount: pkg.price, discount: 0 };
   const amount = referralPrice(pkg.price);
@@ -64,7 +65,7 @@ export async function applyReferralCode(userId: string, rawCode: string) {
 }
 
 // Called when an order is paid. If it is a referred member's first paid order, it counts for the referrer,
-// and every REFERRAL_FRIENDS_PER_REWARD such members earn the referrer a free class.
+// and the referrer gets REFERRAL_REWARD_POINTS points for every such member (a trial package counts).
 export async function qualifyReferral(userId: string) {
   const db = supabaseAdmin();
   const { data: p } = await db.from("profiles").select("referred_by, referral_qualified_at").eq("id", userId).maybeSingle();
@@ -73,30 +74,24 @@ export async function qualifyReferral(userId: string) {
   const { data: marked } = await db.from("profiles").update({ referral_qualified_at: new Date().toISOString() })
     .eq("id", userId).is("referral_qualified_at", null).select("id").single();
   if (!marked) return;
-  await grantDueRewards(p.referred_by);
+  await grantPoints(p.referred_by, userId);
 }
 
 export async function referralStats(userId: string) {
-  const db = supabaseAdmin();
-  const [{ count: qualified }, { count: granted }] = await Promise.all([
-    db.from("profiles").select("id", { count: "exact", head: true }).eq("referred_by", userId).not("referral_qualified_at", "is", null),
-    db.from("credit_packs").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("package_id", "referral-reward"),
-  ]);
-  const q = qualified ?? 0;
-  return { qualified: q, rewards: granted ?? 0, untilNext: REFERRAL_FRIENDS_PER_REWARD - (q % REFERRAL_FRIENDS_PER_REWARD) };
+  const { count } = await supabaseAdmin().from("profiles").select("id", { count: "exact", head: true }).eq("referred_by", userId).not("referral_qualified_at", "is", null);
+  const q = count ?? 0;
+  return { qualified: q, points: q * REFERRAL_REWARD_POINTS };
 }
 
-async function grantDueRewards(referrerId: string) {
+// Points go into the member's point ledger (shown in Account > Points)
+async function grantPoints(referrerId: string, friendId: string) {
   const db = supabaseAdmin();
-  const { qualified, rewards } = await referralStats(referrerId);
-  const due = Math.floor(qualified / REFERRAL_FRIENDS_PER_REWARD) - rewards;
-  for (let i = 0; i < due; i++) {
-    await db.from("credit_packs").insert({
-      user_id: referrerId, package_id: "referral-reward",
-      total: REFERRAL_REWARD_CLASSES, remaining: REFERRAL_REWARD_CLASSES,
-      expires_at: new Date(Date.now() + REFERRAL_REWARD_VALID_DAYS * 86400_000).toISOString(),
-    });
-  }
+  const { data: f } = await db.from("profiles").select("full_name").eq("id", friendId).maybeSingle();
+  const first = (f?.full_name as string | undefined)?.trim().split(/\s+/)[0];
+  await db.from("point_ledger").insert({
+    user_id: referrerId, delta: REFERRAL_REWARD_POINTS, kind: "adjust", reward_id: `referral-${friendId}`,
+    reward_title: "Friend joined with your code", note: first ? `${first} joined` : null, status: "done",
+  });
 }
 
-export { REFERRAL_DISCOUNT_PCT, REFERRAL_FRIENDS_PER_REWARD };
+export { REFERRAL_DISCOUNT_PCT, REFERRAL_REWARD_POINTS };

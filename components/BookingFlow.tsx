@@ -48,7 +48,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
     const r = await authFetch("/api/referral", { method: "POST", body: JSON.stringify({ code }) });
     const j = await r.json().catch(() => ({}));
     try { localStorage.removeItem(REFERRAL_STORAGE_KEY); } catch { /* ignore */ }
-    if (r.ok) { setRefMsg(`Code applied: ${REFERRAL_DISCOUNT_PCT}% off your first regular package${REFERRAL_ON_FIRST_PLOT ? "" : " (not combinable with First Plot)"}.`); await loadMe(); }
+    if (r.ok) { setRefMsg(`Code applied: ${REFERRAL_DISCOUNT_PCT}% off your first purchase, trial prices included.`); await loadMe(); }
     else if (!quiet) setRefMsg(j.error ?? "Could not apply the code.");
   }
 
@@ -77,7 +77,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen]);
 
-  const priceOf = (p: Pkg) => (p.fixedPrice ? p.price : promo && promo.packageId === p.id ? promo.amount : me?.referral?.discountEligible && (REFERRAL_ON_FIRST_PLOT || !p.oncePerPerson) ? referralPrice(p.price) : p.price);
+  const priceOf = (p: Pkg) => (p.fixedPrice && !p.trial ? p.price : promo && promo.packageId === p.id ? promo.amount : me?.referral?.discountEligible && (REFERRAL_ON_FIRST_PLOT || !p.oncePerPerson) ? referralPrice(p.price) : p.price);
 
   useEffect(() => {
     (async () => {
@@ -324,7 +324,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
             <span className="grow">
               {p.oncePerPerson && <span className="eyebrow">Opening deal · new members only</span>}
               {p.trial && <span className="eyebrow">Trial price · new members only</span>}
-              {p.fixedPrice && <span className="eyebrow">{p.tag} · limited time</span>}
+              {p.fixedPrice && !p.trial && <span className="eyebrow">{p.tag} · limited time</span>}
               <span className="card-title">{p.name}</span>
               <span className="muted small">{p.classes} {p.classes === 1 ? "class" : "classes"} · valid {p.validity}{p.classes > 1 ? ` · ${formatIDR(perClass(p))} per class` : ""}</span>
               {p.regularPrice && <span className="muted small">Regular <s>{formatIDR(p.regularPrice)}</s></span>}
@@ -334,7 +334,7 @@ export default function BookingFlow({ classKey, packageId }: { classKey?: string
           </label>
         ))}
       </div>
-      {me.referral?.discountEligible && <p className="flow-note">{refMsg || `Referral discount active: ${REFERRAL_DISCOUNT_PCT}% off your first purchase of a regular package.${REFERRAL_ON_FIRST_PLOT ? "" : " It cannot be combined with First Plot, and it is used up once you buy First Plot."}`}</p>}
+      {me.referral?.discountEligible && <p className="flow-note">{refMsg || `Referral discount active: ${REFERRAL_DISCOUNT_PCT}% off your first purchase, trial prices included.${REFERRAL_ON_FIRST_PLOT ? "" : " It is used up once you buy a package."}`}</p>}
       {me.referral?.canApplyCode && !me.referral.referredBy && (
         <details className="ref-box">
           <summary>Have a referral code?</summary>

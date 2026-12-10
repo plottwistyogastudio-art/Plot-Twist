@@ -1042,3 +1042,11 @@ select.admin-input { padding-right: 8px; }
 .trial-opt.is-hot { border-color: var(--pink); background: #fff5f9; }
 .trial-price { font-family: var(--font-display), Georgia, serif; font-size: 24px; }
 .trial-later { border: 0; background: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.trial-ref { text-align: left; font-size: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.trial-ref summary { cursor: pointer; color: var(--pink-deep); font-weight: 600; }
+.trial-ref-row { display: flex; gap: 8px; margin-top: 8px; }
+.trial-ref-row input { flex: 1; height: 40px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; font: inherit; background: var(--bg); text-transform: uppercase; }
+.trial-ref { text-align: left; font-size: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.trial-ref summary { cursor: pointer; color: var(--pink-deep); font-weight: 600; }
+.trial-ref-row { display: flex; gap: 8px; margin-top: 8px; }
+.trial-ref-row input { flex: 1; height: 40px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; font: inherit; background: var(--bg); text-transform: uppercase; }
