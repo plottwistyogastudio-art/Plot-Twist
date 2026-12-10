@@ -1025,3 +1025,20 @@ select.admin-input { padding-right: 8px; }
 .date-chip.is-closed { opacity: .5; text-decoration: line-through; }
 .date-dot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--pink-btn); }
 .admin-row.is-cancelled { opacity: .6; }
+
+.join-coach { margin-top: 56px; padding: 28px 30px; border-radius: 22px; background: var(--blush); max-width: 640px; }
+.join-coach .h2 { margin: 6px 0 10px; }
+.join-coach p { margin: 0; }
+
+/* Trial popup */
+.trial-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(43,35,32,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.trial-modal { position: relative; width: 100%; max-width: 460px; background: #fffdf8; border-radius: 24px; padding: 32px 28px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 12px; }
+.trial-x { position: absolute; right: 14px; top: 10px; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+.trial-tag { align-self: center; background: var(--blush); color: var(--pink-deep); font-weight: 700; font-size: 12px; letter-spacing: .1em; padding: 5px 12px; border-radius: 999px; }
+.trial-h { font-family: var(--font-display), Georgia, serif; font-size: 32px; line-height: 1.1; margin: 0; }
+.trial-h em { color: var(--pink); }
+.trial-opts { display: flex; gap: 10px; }
+.trial-opt { flex: 1; border: 2px solid var(--line-strong); border-radius: 16px; padding: 12px 6px; background: #fff; }
+.trial-opt.is-hot { border-color: var(--pink); background: #fff5f9; }
+.trial-price { font-family: var(--font-display), Georgia, serif; font-size: 24px; }
+.trial-later { border: 0; background: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }

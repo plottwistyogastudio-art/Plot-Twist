@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUser, supabaseAdmin } from "@/lib/supabase";
-import { hasUsedFirstPlot, cancelBooking } from "@/lib/booking";
+import { hasUsedFirstPlot, cancelBooking, trialEligible } from "@/lib/booking";
 import { ensureReferralCode, paidOrderCount, referralDiscountEligible, referralStats } from "@/lib/referral";
 import { getPoints } from "@/lib/points";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/data/legal";
@@ -26,7 +26,8 @@ export async function GET(req: Request) {
     referral = { code, ...stats, referredBy: !!profile.referred_by, discountEligible, canApplyCode, hasPaid };
   }
   const pts = await getPoints(user.id);
-  return NextResponse.json({ email: user.email, profile, packs, bookings, credits, usedFirstPlot, referral, points: pts.balance, pointsPerCredit: pts.perCredit, tier: pts.tier });
+  const trialOk = (await trialEligible(user.id)) && (await paidOrderCount(user.id)) === 0;
+  return NextResponse.json({ email: user.email, profile, packs, bookings, credits, usedFirstPlot, trialEligible: trialOk, referral, points: pts.balance, pointsPerCredit: pts.perCredit, tier: pts.tier });
 }
 
 // Save name + WhatsApp (called right after sign up)

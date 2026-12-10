@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import PackageCard from "@/components/PackageCard";
+import TrialDeals from "@/components/TrialDeals";
 import { firstPlot, firstPlotOpen, firstPlotWindow, grandOpening, grandOpeningOpen, grandOpeningWindow, packages, promo1111, promo1111Open, promo1111Window, twistmas, twistmasOpen } from "@/data/packages";
 import { site } from "@/data/site";
 
@@ -74,6 +75,8 @@ export default function PackagesPage() {
           </div>
         </div>
         )}
+
+        <TrialDeals />
 
         {firstPlotOpen() && (
         <div className="deal">

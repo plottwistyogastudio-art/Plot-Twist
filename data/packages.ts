@@ -10,6 +10,7 @@ export type Pkg = {
   regularPrice?: number; // shown struck through, for deals
   oncePerPerson?: boolean; // deal can only be bought once
   fixedPrice?: boolean; // no referral discount or promo code on top
+  trial?: boolean; // trial price: new members only (nothing bought before), one trial per person
 };
 
 // Regular price list. Edit prices here.
@@ -41,6 +42,35 @@ export const packages: Pkg[] = [
     desc: "Ten classes for a steady weekly practice.",
     validity: "10 weeks from your first booking",
     featured: true,
+  },
+];
+
+// Trial prices: for new members who have not bought anything yet. One trial per person (1 OR 3 classes).
+export const trials: Pkg[] = [
+  {
+    id: "trial-1",
+    tag: "Trial price",
+    name: "Trial 1",
+    classes: 1,
+    price: 99000,
+    regularPrice: 120000, // regular drop-in
+    desc: "One class to see if Plot Twist is your kind of place.",
+    validity: "7 days from purchase",
+    trial: true,
+    fixedPrice: true,
+  },
+  {
+    id: "trial-3",
+    tag: "Trial price",
+    name: "Trial 3",
+    classes: 3,
+    price: 291000, // IDR 97.000 per class
+    regularPrice: 360000, // 3 x drop-in
+    desc: "Three classes to find your favourite teacher and style.",
+    validity: "3 weeks from your first booking",
+    featured: true,
+    trial: true,
+    fixedPrice: true,
   },
 ];
 

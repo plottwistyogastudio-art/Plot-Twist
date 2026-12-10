@@ -25,6 +25,13 @@ export default async function TeachersPage() {
             <TeacherCard key={t.id} teacher={t} full />
           ))}
         </div>
+
+        <div className="join-coach">
+          <div className="eyebrow">Teach with us</div>
+          <h2 className="h2">Interested in becoming a coach?</h2>
+          <p>We&apos;re always happy to meet warm, curious teachers. Send your resume and a few lines about your practice to{" "}
+            <a className="text-link" href="mailto:career@plottwist.id?subject=Coach%20application">career@plottwist.id</a>.</p>
+        </div>
       </section>
 
       <CtaBand

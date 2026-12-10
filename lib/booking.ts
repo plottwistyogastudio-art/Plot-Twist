@@ -1,5 +1,5 @@
 import { OPENING_DATE, CLASS_CAPACITY } from "@/data/schedule";
-import { firstPlot, grandOpening, packages, promo1111, twistmas } from "@/data/packages";
+import { firstPlot, grandOpening, packages, promo1111, trials, twistmas } from "@/data/packages";
 import { supabaseAdmin } from "@/lib/supabase";
 
 import { CANCEL_HOURS, findClass as findClassIn, classStart } from "@/lib/booking-shared";
@@ -14,7 +14,7 @@ export { CANCEL_HOURS, classStart };
 export async function findClass(key: string) {
   return findClassIn(key, await getConfig());
 }
-const allPackages = [...packages, ...firstPlot, ...promo1111, ...grandOpening, ...twistmas];
+const allPackages = [...packages, ...trials, ...firstPlot, ...promo1111, ...grandOpening, ...twistmas];
 
 // Validity rules.
 // "purchase": the clock starts when the package is bought.
@@ -23,6 +23,8 @@ const VALIDITY: Record<string, { days: number; from: "purchase" | "first_booking
   "drop-in": { days: 7, from: "purchase" },
   "pack-5": { days: 35, from: "first_booking" },
   "pack-10": { days: 70, from: "first_booking" },
+  "trial-1": { days: 7, from: "purchase" },
+  "trial-3": { days: 21, from: "first_booking" },
   "first-plot-3": { days: 21, from: "first_booking" },
   "first-plot-5": { days: 35, from: "first_booking" },
   "promo-1111-3": { days: 21, from: "first_booking" },
@@ -313,6 +315,12 @@ export async function hasUsedFirstPlot(userId: string) {
   return (count ?? 0) > 0;
 }
 
+// New member for trial prices: has never owned any credits and has no First Plot / trial
+export async function trialEligible(userId: string) {
+  const { count } = await supabaseAdmin().from("credit_packs").select("id", { count: "exact", head: true }).eq("user_id", userId);
+  return (count ?? 0) === 0;
+}
+
 // Called when an order is paid: creates the credits, then books the chosen class.
 export async function fulfillOrder(orderId: string) {
   const db = supabaseAdmin();
@@ -341,10 +349,10 @@ export async function fulfillOrder(orderId: string) {
     expires_at: rule.from === "purchase" ? addDays(rule.days) : null,
     valid_days: rule.from === "first_booking" ? rule.days : null,
   };
-  let { error } = await db.from("credit_packs").insert({ ...pack, is_first_plot: !!pkg.oncePerPerson });
+  let { error } = await db.from("credit_packs").insert({ ...pack, is_first_plot: !!(pkg.oncePerPerson || pkg.trial) });
   // The member already has a First Plot (two orders were paid): they paid, so they still get their credits,
   // just without the one-per-person flag.
-  if (error && pkg.oncePerPerson && error.code === "23505") {
+  if (error && (pkg.oncePerPerson || pkg.trial) && error.code === "23505") {
     ({ error } = await db.from("credit_packs").insert({ ...pack, is_first_plot: false }));
   }
   if (error) return { ok: false as const, message: "Could not add credits." };

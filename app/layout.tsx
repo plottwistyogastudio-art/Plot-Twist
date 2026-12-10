@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import Seasonal from "@/components/Seasonal";
+import TrialPopup from "@/components/TrialPopup";
 import ReferralCapture from "@/components/ReferralCapture";
 import { site } from "@/data/site";
 import "./globals.css";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HideOnAdmin><Footer /></HideOnAdmin>
         <WhatsAppButton />
         <Seasonal />
+        <TrialPopup />
       </body>
     </html>
   );
