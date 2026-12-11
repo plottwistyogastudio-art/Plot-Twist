@@ -554,7 +554,6 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
         </div>
       )}
       <p className="muted small"><Link href="/membership" className="text-link">See what each tier gets</Link></p>
-      {note && <p className="flow-note" role="status">{note}</p>}
       <h2 className="h3">Rewards</h2>
       <p className="muted small">Trade your points for something nice. Each reward can be chosen once.</p>
       {rewards === null && <p className="muted">Loading…</p>}
@@ -614,12 +613,20 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
         )}
       </div>
       {confirm && (
-        <div className="flow-card ref-card" role="dialog" aria-label="Confirm trade">
-          <div className="card-title">Redeem {confirm.title} for {confirm.points} points?</div>
-          <p className="muted small">You will have {balance - confirm.points} points left. This cannot be undone.</p>
-          <div className="flow-actions">
-            <button className="btn btn-primary btn-sm" onClick={doRedeem} disabled={busy}>{busy ? "Please wait…" : "Yes, redeem"}</button>
-            <button className="btn btn-outline btn-sm" onClick={() => setConfirm(null)} disabled={busy}>Not now</button>
+        <div className="trial-overlay" onClick={() => !busy && setConfirm(null)}>
+          <div className="trial-modal" role="dialog" aria-modal="true" aria-label="Confirm redeem" onClick={(e) => e.stopPropagation()}>
+            <h2 className="trial-h" style={{ fontSize: 26 }}>Redeem {confirm.title}?</h2>
+            <p className="muted">It costs {confirm.points.toLocaleString("id-ID")} points. You will have {(balance - confirm.points).toLocaleString("id-ID")} points left. This cannot be undone.</p>
+            <button className="btn btn-primary btn-block" onClick={doRedeem} disabled={busy}>{busy ? "Please wait…" : "Yes, redeem"}</button>
+            <button type="button" className="trial-later" onClick={() => setConfirm(null)} disabled={busy}>Not now</button>
+          </div>
+        </div>
+      )}
+      {note && (
+        <div className="trial-overlay" onClick={() => setNote("")}>
+          <div className="trial-modal" role="dialog" aria-modal="true" aria-label="Message" onClick={(e) => e.stopPropagation()}>
+            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5 }}>{note}</p>
+            <button className="btn btn-primary btn-block" onClick={() => setNote("")}>OK</button>
           </div>
         </div>
       )}
