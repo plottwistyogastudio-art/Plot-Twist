@@ -572,7 +572,7 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="rw-photo" src={r.image} alt={r.title} />
                 ) : (
-                  <div className="gc gc-green rw-gc">
+                  <div className="gc-wrap rw-gcw"><div className="gc gc-green rw-gc">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="gc-cat" src="/brand/twisty.png" alt="" />
                     <div className="gc-top">
@@ -586,7 +586,7 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
                       <span className="gc-what">{r.kind === "discount" ? "next package" : r.kind === "credit" ? `${r.credits ?? 1} ${(r.credits ?? 1) === 1 ? "credit" : "credits"}` : "reward"}</span>
                     </div>
                     <div className="gc-msg">{r.validDays ? `valid ${r.validDays} days` : ""}</div>
-                  </div>
+                  </div></div>
                 )}
                 {state === "short" && <span className="rw-lock" aria-hidden="true">🔒</span>}
               </div>

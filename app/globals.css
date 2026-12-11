@@ -1060,7 +1060,7 @@ select.admin-input { padding-right: 8px; }
 .rw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 12px 0 22px; }
 .rw-card { background: #fffdf7; border: 2px solid var(--line); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
 .rw-art { position: relative; background: #fff5f9; padding: 18px; display: flex; align-items: center; justify-content: center; min-height: 190px; }
-.rw-art .rw-gc { max-width: 340px; }
+.rw-art .rw-gcw { max-width: 340px; width: 100%; }
 .rw-photo { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: 12px; background: #eeecea; }
 .rw-card:has(.rw-photo) .rw-art { background: #eeecea; padding: 0; }
 .rw-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
