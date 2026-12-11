@@ -33,3 +33,6 @@ export function tierFor(points: number): Tier {
 export function nextTier(t: Tier): Tier | null {
   return TIERS[tierRank(t.id) + 1] ?? null;
 }
+
+// Every member gets these once, as a thank-you for joining (new sign-ups and existing members alike)
+export const WELCOME_POINTS = 20;

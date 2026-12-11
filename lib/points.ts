@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
-import { FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, nextTier, tierFor } from "@/data/points";
+import { FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, WELCOME_POINTS, nextTier, tierFor } from "@/data/points";
 
 export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
 export type ExpiredItem = { date: string; points: number };
@@ -74,4 +74,20 @@ export async function getPoints(userId: string) {
     items: items.reverse(),
     ledger: (ledger ?? []) as LedgerItem[],
   };
+}
+
+// One-time welcome points. Safe to call on every visit: it only adds them if the member has none yet.
+export async function ensureWelcomePoints(userId: string) {
+  const db = supabaseAdmin();
+  const has = async () => {
+    const { data } = await db.from("point_ledger").select("id,created_at").eq("user_id", userId).eq("reward_id", "welcome").order("created_at").order("id");
+    return data ?? [];
+  };
+  if ((await has()).length) return;
+  await db.from("point_ledger").insert({
+    user_id: userId, delta: WELCOME_POINTS, kind: "adjust", reward_id: "welcome", reward_title: "Welcome points", note: "Thank you for joining", status: "done",
+  });
+  // two requests at the same moment: keep only the first
+  const rows = await has();
+  for (const extra of rows.slice(1)) await db.from("point_ledger").delete().eq("id", extra.id);
 }

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase";
 import { formatIDR, trials } from "@/data/packages";
+import { WELCOME_POINTS } from "@/data/points";
 import { REFERRAL_DISCOUNT_PCT, REFERRAL_STORAGE_KEY, normaliseCode } from "@/data/referral";
 
 const KEY = "pt_trial_popup";
@@ -67,6 +68,7 @@ export default function TrialPopup() {
             </div>
           ))}
         </div>
+        <p className="trial-pts">+ {WELCOME_POINTS} welcome points the moment you sign up</p>
         <Link href="/login?mode=signup&next=%2Fbook" className="btn btn-primary btn-block" onClick={close}>Sign up to unlock</Link>
         <button type="button" className="trial-later" onClick={close}>Maybe later</button>
         <div className="muted small">New members only · one trial per person</div>

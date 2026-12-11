@@ -5,7 +5,7 @@ import { authFetch } from "@/lib/supabase";
 type Reward = {
   id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number;
   credits?: number; discountPct?: number; validDays?: number; stock: number | null; active: boolean; redeemed?: number;
-  minTier?: "gold" | "platinum"; maxPerYear?: number;
+  minTier?: "gold" | "platinum"; maxPerYear?: number; repeatable?: boolean; image?: string;
 };
 type Row = { id: string; delta: number; kind: string; reward_title: string | null; status: string; note: string | null; admin_email: string | null; created_at: string; name: string; whatsapp: string | null };
 
@@ -78,7 +78,13 @@ export default function RewardsAdminView() {
                 <option value="">Everyone</option><option value="gold">Goddess and Lotus</option><option value="platinum">Lotus only</option>
               </select>
             </label>
-            <label>Max per member per year<input className="admin-input" inputMode="numeric" placeholder="No limit" value={r.maxPerYear ?? ""} onChange={(e) => edit(i, { maxPerYear: e.target.value === "" ? undefined : Number(e.target.value.replace(/\D/g, "")) })} /></label>
+            <label>Picture (merch)<input className="admin-input" value={r.image ?? ""} onChange={(e) => edit(i, { image: e.target.value })} placeholder="/rewards/tee-bend.jpg" /></label>
+            <label>Can a member choose it again?
+              <select className="admin-input" value={r.repeatable ? "yes" : "no"} onChange={(e) => edit(i, { repeatable: e.target.value === "yes" })}>
+                <option value="no">No, once per member</option><option value="yes">Yes, again and again</option>
+              </select>
+            </label>
+            {r.repeatable && <label>Max per member per year<input className="admin-input" inputMode="numeric" placeholder="No limit" value={r.maxPerYear ?? ""} onChange={(e) => edit(i, { maxPerYear: e.target.value === "" ? undefined : Number(e.target.value.replace(/\D/g, "")) })} /></label>}
             <label>Short description<input className="admin-input" value={r.desc} onChange={(e) => edit(i, { desc: e.target.value })} placeholder="Pick it up at the studio" /></label>
           </div>
           <div className="admin-between">

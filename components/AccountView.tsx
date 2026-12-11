@@ -465,7 +465,7 @@ function PackagesView({ me, hist, onChanged }: { me: Me; hist: History | null; o
   );
 }
 
-type RewardInfo = { id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number; left: number | null; minTier: "gold" | "platinum" | null };
+type RewardInfo = { id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number; left: number | null; minTier: "gold" | "platinum" | null; image: string | null; credits: number | null; discountPct: number | null; validDays: number | null; done: boolean };
 const TIER_RANK: Record<string, number> = { silver: 0, gold: 1, platinum: 2 };
 const TIER_NEEDED: Record<string, string> = { gold: "Goddess and Lotus", platinum: "Lotus" };
 
@@ -555,31 +555,70 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
       )}
       <p className="muted small"><Link href="/membership" className="text-link">See what each tier gets</Link></p>
       {note && <p className="flow-note" role="status">{note}</p>}
-      <h2 className="h3">Trade your points</h2>
+      <h2 className="h3">Rewards</h2>
+      <p className="muted small">Trade your points for something nice. Each reward can be chosen once.</p>
       {rewards === null && <p className="muted">Loading…</p>}
       {rewards?.length === 0 && <p className="muted">Rewards are coming soon.</p>}
-      {rewards?.map((r) => {
-        const locked = !!r.minTier && (TIER_RANK[myTier] ?? 0) < TIER_RANK[r.minTier];
-        const out = r.left === 0, short = balance < r.points;
-        return (
-          <div key={r.id} className="flow-card flow-row">
-            <div>
-              <div className="card-title">{r.title}</div>
-              <div className="muted small">{r.desc}{r.left !== null && !out ? ` · ${r.left} left` : ""}{r.minTier ? ` · ${TIER_NEEDED[r.minTier]} members` : ""}</div>
-              <div className="small strong deep">{r.points} points</div>
+      <div className="rw-grid">
+        {rewards?.map((r) => {
+          const tierLocked = !!r.minTier && (TIER_RANK[myTier] ?? 0) < TIER_RANK[r.minTier];
+          const out = r.left === 0, short = balance < r.points;
+          const dim = r.done || tierLocked || out || short;
+          const state = r.done ? "done" : tierLocked ? "tier" : out ? "out" : short ? "short" : "ok";
+          return (
+            <div key={r.id} className={`rw-card${r.done ? " is-done" : dim ? " is-locked" : ""}`}>
+              <div className="rw-art">
+                {r.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="rw-photo" src={r.image} alt={r.title} />
+                ) : (
+                  <div className="gc gc-green rw-gc">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="gc-cat" src="/brand/twisty.png" alt="" />
+                    <div className="gc-top">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="gc-logo" src="/brand/logo-pink.png" alt="Plot Twist" />
+                      <span>reward</span>
+                    </div>
+                    <div className="gc-mid">
+                      <div className="gc-for">Your reward</div>
+                      <div className="gc-name">{r.kind === "discount" ? `${r.discountPct ?? 10}% off` : r.kind === "credit" ? `${r.credits ?? 1} free ${(r.credits ?? 1) === 1 ? "class" : "classes"}` : r.title}</div>
+                      <span className="gc-what">{r.kind === "discount" ? "next package" : r.kind === "credit" ? `${r.credits ?? 1} ${(r.credits ?? 1) === 1 ? "credit" : "credits"}` : "reward"}</span>
+                    </div>
+                    <div className="gc-msg">{r.validDays ? `valid ${r.validDays} days` : ""}</div>
+                  </div>
+                )}
+                {state === "short" && <span className="rw-lock" aria-hidden="true">🔒</span>}
+              </div>
+              <div className="rw-body">
+                <div className="card-title">{r.title}</div>
+                <p className="muted small">{r.desc}{r.left !== null && !out ? ` · ${r.left} left` : ""}{r.minTier ? ` · ${TIER_NEEDED[r.minTier]} members` : ""}</p>
+                <div className="rw-row">
+                  <div className="rw-pts">{r.points.toLocaleString("id-ID")}<small>PTS</small></div>
+                  {state === "ok" ? <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => setConfirm(r)}>Redeem</button>
+                    : state === "done" ? <span className="rw-pill rw-pill-done">Redeemed ✓</span>
+                    : <span className="rw-pill">{state === "tier" ? "Locked" : state === "out" ? "All taken" : "Locked"}</span>}
+                </div>
+                {state === "short" && (
+                  <>
+                    <div className="rw-need">{(r.points - balance).toLocaleString("id-ID")} more points to go</div>
+                    <div className="pts-bar"><i style={{ width: `${Math.min(100, (balance / r.points) * 100)}%` }} /></div>
+                  </>
+                )}
+              </div>
             </div>
-            <button className="btn btn-primary btn-sm" disabled={out || locked || short || busy} onClick={() => setConfirm(r)}>
-              {locked ? "Locked" : out ? "All taken" : short ? `${r.points - balance} more` : "Trade"}
-            </button>
-          </div>
-        );
-      })}
+          );
+        })}
+        {rewards && rewards.length > 0 && (
+          <div className="rw-more"><b>many more to come</b><span>We&apos;re adding new rewards all the time.</span></div>
+        )}
+      </div>
       {confirm && (
         <div className="flow-card ref-card" role="dialog" aria-label="Confirm trade">
-          <div className="card-title">Trade {confirm.points} points for {confirm.title}?</div>
+          <div className="card-title">Redeem {confirm.title} for {confirm.points} points?</div>
           <p className="muted small">You will have {balance - confirm.points} points left. This cannot be undone.</p>
           <div className="flow-actions">
-            <button className="btn btn-primary btn-sm" onClick={doRedeem} disabled={busy}>{busy ? "Please wait…" : "Yes, trade"}</button>
+            <button className="btn btn-primary btn-sm" onClick={doRedeem} disabled={busy}>{busy ? "Please wait…" : "Yes, redeem"}</button>
             <button className="btn btn-outline btn-sm" onClick={() => setConfirm(null)} disabled={busy}>Not now</button>
           </div>
         </div>

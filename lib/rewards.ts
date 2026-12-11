@@ -6,15 +6,17 @@ export type Reward = {
   id: string; title: string; desc: string; kind: "credit" | "discount" | "merch"; points: number;
   credits?: number; discountPct?: number; validDays?: number; stock: number | null; active: boolean;
   minTier?: TierId;       // only members of this tier or higher can trade for it
-  maxPerYear?: number;    // most times one member can trade for it in a year
+  maxPerYear?: number;    // most times one member can trade for it in a year (only when repeatable)
+  repeatable?: boolean;   // default: each member can choose a reward once, ever
+  image?: string;         // picture for merch, a path like /rewards/tee-bend.jpg
 };
 
 export const DEFAULT_REWARDS: Reward[] = [
-  { id: "free-class", title: "1 free class", desc: "Adds 1 class credit to your account", kind: "credit", points: 100, credits: 1, validDays: 30, stock: null, active: true },
-  { id: "disc-10", title: "10% off your next package", desc: "A one-time code, valid for 30 days", kind: "discount", points: 150, discountPct: 10, validDays: 30, stock: null, active: true },
-  { id: "tote", title: "Plot Twist tote", desc: "Pick it up at the studio", kind: "merch", points: 250, stock: 10, active: true, minTier: "gold", maxPerYear: 2 },
-  { id: "mat", title: "Plot Twist mat", desc: "Pick it up at the studio", kind: "merch", points: 600, stock: 3, active: false, minTier: "gold", maxPerYear: 1 },
-  { id: "lotus-pack", title: "Lotus Reward: 10 class pack", desc: "For Lotus members, valid 90 days", kind: "credit", points: 1000, credits: 10, validDays: 90, stock: null, active: true, minTier: "platinum", maxPerYear: 1 },
+  { id: "free-class", title: "1 free class", desc: "Adds 1 class credit to your account. Valid for 30 days.", kind: "credit", points: 200, credits: 1, validDays: 30, stock: null, active: true },
+  { id: "disc-10", title: "10% off your next package", desc: "A one-time code, valid for 30 days.", kind: "discount", points: 250, discountPct: 10, validDays: 30, stock: null, active: true },
+  { id: "tee-bend", title: "T-shirt: I bend so I don't break", desc: "Plot Twist tee. Pick it up at the studio.", kind: "merch", points: 300, stock: null, active: true, image: "/rewards/tee-bend.jpg" },
+  { id: "tee-jamu", title: "T-shirt: I do yoga & drink jamu.", desc: "Plot Twist tee. Pick it up at the studio.", kind: "merch", points: 300, stock: null, active: true, image: "/rewards/tee-jamu.jpg" },
+  { id: "free-10", title: "10 free classes", desc: "A whole pack on us. Valid for 90 days.", kind: "credit", points: 1000, credits: 10, validDays: 90, stock: null, active: true },
 ];
 
 const KEY = "rewards";
@@ -41,6 +43,9 @@ export function cleanCatalog(input: unknown): { error?: string; list?: Reward[] 
     seen.add(id);
     const out: Reward = { id, title, desc: String(r.desc ?? "").trim().slice(0, 140), kind, points, stock: null, active: r.active !== false };
     if (r.minTier === "gold" || r.minTier === "platinum") out.minTier = r.minTier;
+    if (r.repeatable === true) out.repeatable = true;
+    const img = String(r.image ?? "").trim();
+    if (/^\/[A-Za-z0-9/_.-]{1,120}$/.test(img) && !img.includes("..")) out.image = img;
     if (r.maxPerYear !== null && r.maxPerYear !== "" && r.maxPerYear !== undefined) {
       const m = Math.round(Number(r.maxPerYear));
       if (!Number.isFinite(m) || m < 1 || m > 100) return { error: `"Max per member per year" for "${title}" must be 1 to 100.` };
@@ -89,7 +94,12 @@ export async function redeem(userId: string, rewardId: string) {
   if (reward.stock !== null && (counts.get(reward.id) ?? 0) >= reward.stock) return { ok: false as const, message: "Sorry, this reward is all taken." };
   const pts = await getPoints(userId);
   if (reward.minTier && tierRank(pts.tier.id as TierId) < tierRank(reward.minTier)) return { ok: false as const, message: "This reward is for a higher tier." };
-  if (reward.maxPerYear) {
+  if (!reward.repeatable) {
+    const { count } = await db.from("point_ledger").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).eq("kind", "redeem").eq("reward_id", reward.id);
+    if ((count ?? 0) > 0) return { ok: false as const, message: "You have already chosen this reward." };
+  }
+  if (reward.repeatable && reward.maxPerYear) {
     const since = new Date(Date.now() - 365 * 86400_000).toISOString();
     const { count } = await db.from("point_ledger").select("id", { count: "exact", head: true })
       .eq("user_id", userId).eq("kind", "redeem").eq("reward_id", reward.id).gte("created_at", since);
@@ -127,4 +137,10 @@ export async function redeem(userId: string, rewardId: string) {
     await db.from("point_ledger").update({ note: code }).eq("id", row.id);
   }
   return { ok: true as const, reward, code: note, balance: (await getPoints(userId)).balance };
+}
+
+// Rewards this member has already chosen (they stay visible but cannot be chosen again)
+export async function chosenBy(userId: string) {
+  const { data } = await supabaseAdmin().from("point_ledger").select("reward_id").eq("user_id", userId).eq("kind", "redeem");
+  return new Set((data ?? []).map((r) => r.reward_id as string).filter(Boolean));
 }
