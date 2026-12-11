@@ -20,8 +20,20 @@ export const DEFAULT_REWARDS: Reward[] = [
 ];
 
 const KEY = "rewards";
+// One-time switch to the Dec 2026 list (200 / 250 / 300 / 300 / 1.000 points). Runs once, then the admin's own edits are kept.
+const LIST_VERSION_KEY = "rewards_list_v2";
 export async function getCatalog(): Promise<Reward[]> {
-  const { data } = await supabaseAdmin().from("site_config").select("value").eq("key", KEY).maybeSingle();
+  const db = supabaseAdmin();
+  const [{ data }, { data: v }] = await Promise.all([
+    db.from("site_config").select("value").eq("key", KEY).maybeSingle(),
+    db.from("site_config").select("key").eq("key", LIST_VERSION_KEY).maybeSingle(),
+  ]);
+  if (!v) {
+    const now = new Date().toISOString();
+    await db.from("site_config").upsert({ key: KEY, value: DEFAULT_REWARDS, updated_by: "system", updated_at: now });
+    await db.from("site_config").upsert({ key: LIST_VERSION_KEY, value: true, updated_by: "system", updated_at: now });
+    return DEFAULT_REWARDS;
+  }
   return Array.isArray(data?.value) ? (data!.value as Reward[]) : DEFAULT_REWARDS;
 }
 export async function saveCatalog(list: Reward[], email: string) {
