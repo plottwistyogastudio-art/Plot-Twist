@@ -1050,3 +1050,7 @@ select.admin-input { padding-right: 8px; }
 .trial-ref summary { cursor: pointer; color: var(--pink-deep); font-weight: 600; }
 .trial-ref-row { display: flex; gap: 8px; margin-top: 8px; }
 .trial-ref-row input { flex: 1; height: 40px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; font: inherit; background: var(--bg); text-transform: uppercase; }
+
+.share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.share-grid .btn { justify-content: center; text-align: center; }
+.share-wide { grid-column: 1 / -1; }

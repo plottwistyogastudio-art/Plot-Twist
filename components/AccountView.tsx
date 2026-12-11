@@ -690,12 +690,57 @@ function HistoryView({ hist, className }: { hist: History | null; className: (ke
   );
 }
 
+// Draws the shareable 1080x1920 story image in the browser (no server needed)
+async function makeStory(code: string): Promise<Blob | null> {
+  try {
+    const font = new FontFace("PTShrikhand", "url(/fonts/Shrikhand.ttf)");
+    await font.load(); document.fonts.add(font);
+  } catch { /* falls back to Georgia */ }
+  const logo = await new Promise<HTMLImageElement | null>((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = "/logo-pink.png"; });
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1920;
+  const g = c.getContext("2d"); if (!g) return null;
+  const hand = '"PTShrikhand", Georgia, serif';
+  g.fillStyle = "#f9f6ea"; g.fillRect(0, 0, 1080, 1920);
+  g.textAlign = "center";
+  if (logo) { const w = 220, h = (logo.height / logo.width) * w; g.drawImage(logo, 540 - w / 2, 270, w, h); }
+  g.fillStyle = "#8f0043"; g.font = "700 28px Helvetica, Arial, sans-serif";
+  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "8px";
+  g.fillText("MY CODE", 540, 560);
+  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
+  g.fillStyle = "#f2056f"; g.font = `110px ${hand}`;
+  g.fillText("join me at", 540, 720); g.fillText("plot twist", 540, 850);
+  g.fillStyle = "#3b2226"; g.font = "600 52px Georgia, serif";
+  g.fillText(`${REFERRAL_DISCOUNT_PCT}% off your first package`, 540, 980);
+  g.fillStyle = "#fff5f9"; g.strokeStyle = "#f2056f"; g.lineWidth = 6; g.setLineDash([26, 18]);
+  g.beginPath(); g.roundRect(150, 1090, 780, 250, 44); g.fill(); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#8f0043"; g.font = "700 26px Helvetica, Arial, sans-serif"; g.fillText("USE CODE", 540, 1160);
+  g.fillStyle = "#d4005f"; g.font = `${code.length > 11 ? 78 : 96}px ${hand}`; g.fillText(code, 540, 1275);
+  g.fillStyle = "#6b5252"; g.font = "400 34px Helvetica, Arial, sans-serif"; g.fillText("trial prices from Rp 99.000", 540, 1430);
+  g.fillStyle = "#8f0043"; g.font = "700 30px Helvetica, Arial, sans-serif"; g.fillText("PLOTTWIST.ID", 540, 1530);
+  return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
+}
+
 function ReferralCard({ r }: { r: Referral }) {
   const [copied, setCopied] = useState("");
-  const link = `${typeof window === "undefined" ? "" : window.location.origin}/book?ref=${r.code}`;
+  const [note, setNote] = useState("");
+  const link = `${typeof window === "undefined" ? "" : window.location.origin}/?ref=${r.code}`;
   const text = `Join me at Plot Twist Studio! Use my code ${r.code} for ${REFERRAL_DISCOUNT_PCT}% off your first package: ${link}`;
+  const threadsText = `found my yoga place 🤍 Plot Twist in Lippo Karawaci. use my code ${r.code} for ${REFERRAL_DISCOUNT_PCT}% off your first package (trial prices too!)\n\n${link}`;
   async function copy(what: string, value: string) {
-    try { await navigator.clipboard.writeText(value); setCopied(what); setTimeout(() => setCopied(""), 2000); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(value); setCopied(what); setNote(what === "link" ? "Link copied ✓" : "Code copied ✓"); setTimeout(() => { setCopied(""); setNote(""); }, 2500); } catch { setNote("Could not copy. Please copy it by hand."); }
+  }
+  async function story() {
+    setNote("Making your story image…");
+    const blob = await makeStory(r.code!);
+    if (!blob) { setNote("Could not make the image. Please try again."); return; }
+    const file = new File([blob], `plot-twist-${r.code}.png`, { type: "image/png" });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.canShare?.({ files: [file] })) {
+      try { await nav.share({ files: [file], text: `Use my code ${r.code}` }); setNote("Pick Instagram, then Stories ✓"); return; }
+      catch (e) { if ((e as Error).name === "AbortError") { setNote(""); return; } }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setNote("Image saved. Open Instagram and add it to your story ✓");
   }
   return (
     <div className="flow-card ref-card">
@@ -705,11 +750,15 @@ function ReferralCard({ r }: { r: Referral }) {
         Your friend gets {REFERRAL_DISCOUNT_PCT}% off their first package, trial prices included. For every new member who joins with your code and buys their first package, you get {REFERRAL_REWARD_POINTS} points.
       </p>
       <p className="small"><b>{r.qualified}</b> {r.qualified === 1 ? "friend" : "friends"} joined · <b>{r.qualified * REFERRAL_REWARD_POINTS}</b> points earned</p>
-      <div className="admin-actions">
-        <button className="btn btn-outline btn-sm" onClick={() => copy("code", r.code!)}>{copied === "code" ? "Copied" : "Copy code"}</button>
-        <button className="btn btn-outline btn-sm" onClick={() => copy("link", link)}>{copied === "link" ? "Copied" : "Copy link"}</button>
-        <a className="btn btn-primary btn-sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+      <div className="share-grid">
+        <button className="btn btn-outline btn-sm" onClick={() => copy("link", link)}>{copied === "link" ? "Copied" : "🔗 Copy link"}</button>
+        <button className="btn btn-outline btn-sm" onClick={() => copy("code", r.code!)}>{copied === "code" ? "Copied" : "📋 Copy code"}</button>
+        <button className="btn btn-primary btn-sm" onClick={story}>📸 IG Story</button>
+        <a className="btn btn-dark btn-sm" href={`https://www.threads.net/intent/post?text=${encodeURIComponent(threadsText)}`} target="_blank" rel="noopener noreferrer">@ Threads</a>
+        <a className="btn btn-outline btn-sm share-wide" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
       </div>
+      {note && <p className="flow-note" role="status">{note}</p>}
+      <p className="muted small">The link fills in your code for your friend automatically.</p>
     </div>
   );
 }
