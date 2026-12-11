@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
 import { FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, WELCOME_POINTS, nextTier, tierFor } from "@/data/points";
@@ -84,8 +85,11 @@ export async function ensureWelcomePoints(userId: string) {
     return data ?? [];
   };
   if ((await has()).length) return;
+  // fixed id per member: if two requests insert at the same moment, the second one is refused
+  const h = createHash("sha1").update(`welcome:${userId}`).digest("hex");
+  const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
   await db.from("point_ledger").insert({
-    user_id: userId, delta: WELCOME_POINTS, kind: "adjust", reward_id: "welcome", reward_title: "Welcome points", note: "Thank you for joining", status: "done",
+    id, user_id: userId, delta: WELCOME_POINTS, kind: "adjust", reward_id: "welcome", reward_title: "Welcome points", note: "Thank you for joining", status: "done",
   });
   // two requests at the same moment: keep only the first
   const rows = await has();
