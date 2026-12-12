@@ -97,7 +97,7 @@ export const saveCoachPhone = (teacherId: string, whatsapp: string, email: strin
 
 // ---- Time-off requests (the studio approves, then picks a sub) ----
 export const OFF_HOURS = 48; // a coach can ask for time off up to 48 hours before the class
-export type CoachOff = { id: string; teacherId: string; key: string; at: string; status: "pending" | "approved" | "declined" | "cancelled"; sub?: string };
+export type CoachOff = { id: string; teacherId: string; key: string; at: string; status: "pending" | "approved" | "declined" | "cancelled"; sub?: string; suggest?: string };
 export async function getOffs(): Promise<CoachOff[]> {
   const raw = (await readKey("coach_off")) as { items?: Partial<CoachOff>[] } | null;
   const ok = ["pending", "approved", "declined", "cancelled"];

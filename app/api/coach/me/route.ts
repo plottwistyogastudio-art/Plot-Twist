@@ -35,7 +35,8 @@ export async function GET(req: Request) {
     classes: classes.map((c) => ({ ...c, theme: themes[c.key]?.theme ?? "", photo: themes[c.key]?.photo ?? "" })),
     whatsapp,
     offHours: OFF_HOURS,
-    offs: offsAll.filter((o) => o.teacherId === teacher.id && (o.status === "pending" || o.status === "approved" || o.status === "declined")).map((o) => ({ id: o.id, key: o.key, status: o.status })),
+    offs: offsAll.filter((o) => o.teacherId === teacher.id && (o.status === "pending" || o.status === "approved" || o.status === "declined")).map((o) => ({ id: o.id, key: o.key, status: o.status, sub: o.status === "approved" ? (o.sub === "none" ? "none" : cfg.teachers.find((t) => t.id === (cfg.substitutes[o.key] ?? o.sub))?.name ?? "") : "" })),
+    others: cfg.teachers.filter((t) => t.id !== teacher.id).map((t) => ({ id: t.id, name: t.name })),
     week: recent.map((c) => ({ ...c, fee: me?.classes.find((x) => x.key === c.key)?.fee ?? 0, people: me?.classes.find((x) => x.key === c.key)?.people ?? 0, booked: counts[c.key] ?? 0, run: decisions[c.key] ?? null, open: checkinOpen(c.key), theme: themes[c.key]?.theme ?? "", photo: themes[c.key]?.photo ?? "" })),
   });
 }

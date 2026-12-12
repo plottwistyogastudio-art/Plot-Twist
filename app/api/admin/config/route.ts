@@ -5,6 +5,8 @@ import { getConfig, saveConfig, validateConfig } from "@/lib/config";
 import { findClass } from "@/lib/booking-shared";
 import { formatFullDay, parseISO } from "@/lib/dates";
 import { freezePastClasses } from "@/lib/coachFees";
+import { getOffs, saveOffs } from "@/lib/coach";
+import { notifySubChange } from "@/lib/coachNotify";
 
 export async function GET(req: Request) {
   if (!(await requireAdmin(req))) return forbidden();
@@ -50,5 +52,24 @@ export async function PUT(req: Request) {
       error: missing ? "The site_config table does not exist yet. Run the new SQL from supabase/schema.sql in Supabase." : "Could not save. Try again.",
     }, { status: 500 });
   }
+  // subs set or swapped by hand in the schedule: tell the coaches and keep the time-off records in step
+  try {
+    const nowKey = `${todayJakarta}_00:00`;
+    const keys = new Set([...Object.keys(old.substitutes), ...Object.keys(v.config.substitutes)].filter((k) => k >= nowKey));
+    const offs = await getOffs();
+    let touched = false;
+    for (const key of keys) {
+      const before = old.substitutes[key], after = v.config.substitutes[key];
+      if (before === after) continue;
+      const off = offs.find((o) => o.key === key && o.status === "approved");
+      if (off && after) { off.sub = after; touched = true; }
+      const [iso, time] = key.split("_");
+      const slot = [...(v.config.week[new Date(`${iso}T00:00:00Z`).getUTCDay()] ?? []), ...(v.config.extraClasses[iso] ?? [])].find((x) => x.time === time);
+      const owner = off?.teacherId ?? slot?.teacherId ?? "";
+      if (!slot) continue;
+      await notifySubChange(v.config, key, owner, before, after);
+    }
+    if (touched) await saveOffs(offs, admin.email ?? null);
+  } catch { /* messages are best effort */ }
   return NextResponse.json({ ok: true, config: v.config });
 }

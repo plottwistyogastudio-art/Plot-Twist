@@ -15,7 +15,8 @@ type Me =
       fee: { month: string; rate: Rate | null; dropIn: number; totals: { classes: number; people: number; fee: number }; classes: { key: string; date: string; time: string; name: string; people: number; fee: number }[]; upcomingNote: number };
       classes: Cls[];
       whatsapp: string; offHours: number;
-      offs: { id: string; key: string; status: "pending" | "approved" | "declined" }[];
+      offs: { id: string; key: string; status: "pending" | "approved" | "declined"; sub: string }[];
+      others: { id: string; name: string }[];
       week: (Cls & { booked: number; run: "run" | "cancel" | null; open: boolean; fee: number; people: number })[];
     };
 
@@ -385,15 +386,16 @@ function Roster({ c, onChange }: { c: Cls & { open: boolean }; onChange: () => v
 
 function OffBox({ me, reload }: { me: Approved; reload: () => void }) {
   const [ask, setAsk] = useState("");
+  const [suggest, setSuggest] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const now = Date.now();
   async function send(key: string) {
     setBusy(true); setMsg("");
-    const r = await authFetch("/api/coach/off", { method: "POST", body: JSON.stringify({ key }) });
+    const r = await authFetch("/api/coach/off", { method: "POST", body: JSON.stringify({ key, suggest }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    if (r.ok) { setAsk(""); reload(); } else setMsg(j.error ?? "Could not send.");
+    if (r.ok) { setAsk(""); setSuggest(""); reload(); } else setMsg(j.error ?? "Could not send.");
   }
   async function withdraw(id: string) {
     setBusy(true); setMsg("");
@@ -405,7 +407,7 @@ function OffBox({ me, reload }: { me: Approved; reload: () => void }) {
   return (
     <section className="admin-panel">
       <h2 className="h3">Time off</h2>
-      <p className="muted small">Send a request at least <b>{me.offHours} hours</b> before the class. The studio approves it and finds a sub. Closer than that? Please talk to the studio directly.</p>
+      <p className="muted small">Send a request at least <b>{me.offHours} hours</b> before the class. You can suggest who could cover. The studio approves it and confirms the sub. Closer than that? Please talk to the studio directly.</p>
       {me.classes.length === 0 && <p className="muted">You have no classes in the next 30 days.</p>}
       {me.classes.map((c) => {
         const off = me.offs.find((o) => o.key === c.key);
@@ -414,10 +416,10 @@ function OffBox({ me, reload }: { me: Approved; reload: () => void }) {
           <div className="admin-row" key={c.key}>
             <div className="grow"><b>{c.weekday.slice(0, 3)} {short(c.date)} · {c.time}</b><div className="muted small">{c.name}</div></div>
             {off?.status === "pending" ? (<><span className="chip chip-pink">Waiting for approval</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={() => withdraw(off.id)}>Take back</button></>)
-              : off?.status === "approved" ? <span className="chip">Off approved</span>
+              : off?.status === "approved" ? <span className="chip">{off.sub === "none" ? "Off approved · class cancelled" : off.sub ? `Off approved · sub: ${off.sub}` : "Off approved"}</span>
               : off?.status === "declined" ? <span className="chip chip-dark">Declined, please talk to the studio</span>
               : late ? <span className="muted small">Under {me.offHours} h, talk to the studio</span>
-              : ask === c.key ? (<><button className="btn btn-primary btn-sm" disabled={busy} onClick={() => send(c.key)}>{busy ? "Please wait…" : "Yes, ask for off"}</button><button className="btn btn-outline btn-sm" onClick={() => setAsk("")}>No</button></>)
+              : ask === c.key ? (<><select className="admin-input" aria-label="Who could cover" value={suggest} onChange={(e) => setSuggest(e.target.value)}><option value="">Who could cover? (optional)</option>{me.others.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="btn btn-primary btn-sm" disabled={busy} onClick={() => send(c.key)}>{busy ? "Please wait…" : "Yes, ask for off"}</button><button className="btn btn-outline btn-sm" onClick={() => setAsk("")}>No</button></>)
               : <button className="btn btn-outline btn-sm" onClick={() => setAsk(c.key)}>Request off</button>}
           </div>
         );

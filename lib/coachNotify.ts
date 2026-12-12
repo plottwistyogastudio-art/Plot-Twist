@@ -148,3 +148,18 @@ export async function processCoachCron(): Promise<{ sent: number }> {
   return { sent: count };
 }
 
+
+// Tell everyone involved when the sub for one class is set or swapped
+export async function notifySubChange(cfg: SiteConfig, key: string, teacherId: string, before: string | undefined, after: string | undefined) {
+  const [iso, time] = key.split("_");
+  const cls = [...(cfg.week[new Date(`${iso}T00:00:00Z`).getUTCDay()] ?? []), ...(cfg.extraClasses[iso] ?? [])].find((c) => c.time === time);
+  const label = `${WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]} ${iso.slice(8)}/${iso.slice(5, 7)}, ${time} ${cls?.name ?? ""}`.trim();
+  const owner = (cfg.teachers.find((t) => t.id === teacherId)?.name ?? "the coach");
+  const first = (id: string) => teacherFirst(cfg, id);
+  if (after && after !== before) await sendToCoach(after, "You are subbing a class", `Hi ${await first(after)}, you're subbing ${label} (for ${owner}). Thank you!\n\nPlot Twist Studio`);
+  if (before && before !== after) await sendToCoach(before, "Sub update", `Hi ${await first(before)}, you're no longer subbing ${label}. Thank you!\n\nPlot Twist Studio`);
+  if (after && after !== before) {
+    const subName = cfg.teachers.find((t) => t.id === after)?.name ?? "a sub";
+    await sendToCoach(teacherId, "Your sub changed", `Hi ${await first(teacherId)}, your class ${label} will be covered by ${subName}.\n\nPlot Twist Studio`);
+  }
+}

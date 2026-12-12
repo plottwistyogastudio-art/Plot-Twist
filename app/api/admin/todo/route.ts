@@ -23,7 +23,11 @@ export async function GET(req: Request) {
 
   const offs = (await getOffs())
     .filter((o) => o.status === "pending" && Date.parse(`${o.key.slice(0, 10)}T${o.key.slice(11, 16)}:00+07:00`) > now)
-    .map((o) => ({ id: o.id, key: o.key, date: o.key.slice(0, 10), time: o.key.slice(11, 16), name: className(o.key), teacher: name(o.teacherId), teacherId: o.teacherId }));
+    .map((o) => ({ id: o.id, key: o.key, date: o.key.slice(0, 10), time: o.key.slice(11, 16), name: className(o.key), teacher: name(o.teacherId), teacherId: o.teacherId, suggest: o.suggest ?? "" }));
+  const covers = (await getOffs())
+    .filter((o) => o.status === "approved" && o.sub && o.sub !== "none" && Date.parse(`${o.key.slice(0, 10)}T${o.key.slice(11, 16)}:00+07:00`) > now)
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((o) => ({ id: o.id, key: o.key, date: o.key.slice(0, 10), time: o.key.slice(11, 16), name: className(o.key), teacher: name(o.teacherId), teacherId: o.teacherId, sub: cfg.substitutes[o.key] ?? o.sub ?? "" }));
 
   const start = new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
   const end = new Date(Date.parse(`${start}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
@@ -35,5 +39,5 @@ export async function GET(req: Request) {
     const missing = list.filter((c) => !(th[c.key]?.theme && th[c.key]?.photo)).length;
     if (missing) themes.push({ coach: t.name, missing });
   }
-  return NextResponse.json({ decisions: decisionsList, offs, themes, teachers: cfg.teachers.map((t) => ({ id: t.id, name: t.name })) });
+  return NextResponse.json({ decisions: decisionsList, offs, covers, themes, teachers: cfg.teachers.map((t) => ({ id: t.id, name: t.name })) });
 }

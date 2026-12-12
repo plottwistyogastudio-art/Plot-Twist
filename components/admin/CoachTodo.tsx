@@ -5,8 +5,9 @@ import { authFetch } from "@/lib/supabase";
 import { MONTHS_SHORT } from "@/lib/dates";
 
 type Decision = { key: string; date: string; time: string; name: string; teacher: string; booked: number; deadline: string };
-type Off = { id: string; key: string; date: string; time: string; name: string; teacher: string; teacherId: string };
-type Data = { decisions: Decision[]; offs: Off[]; themes: { coach: string; missing: number }[]; teachers: { id: string; name: string }[] };
+type Off = { id: string; key: string; date: string; time: string; name: string; teacher: string; teacherId: string; suggest?: string };
+type Cover = { id: string; key: string; date: string; time: string; name: string; teacher: string; teacherId: string; sub: string };
+type Data = { decisions: Decision[]; offs: Off[]; covers: Cover[]; themes: { coach: string; missing: number }[]; teachers: { id: string; name: string }[] };
 const day = (iso: string) => `${Number(iso.slice(8))} ${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]}`;
 
 // Coach to-do for the studio: classes under 3 people to decide, time off to approve, themes missing
@@ -16,6 +17,7 @@ export default function CoachTodo({ parts = ["decisions", "offs", "themes"], onC
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [sub, setSub] = useState<Record<string, string>>({});
+  const [again, setAgain] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     const r = await authFetch("/api/admin/todo");
     if (r.ok) setD(await r.json());
@@ -34,8 +36,9 @@ export default function CoachTodo({ parts = ["decisions", "offs", "themes"], onC
 
   if (!d) return null;
   const show = (p: Part) => parts.includes(p);
+  const covers = d.covers ?? [];
   const other = !show("offs") && d.offs.length > 0;
-  if (!(show("decisions") && d.decisions.length) && !(show("offs") && d.offs.length) && !(show("themes") && d.themes.length) && !other) return null;
+  if (!(show("decisions") && d.decisions.length) && !(show("offs") && (d.offs.length || covers.length)) && !(show("themes") && d.themes.length) && !other) return null;
   return (
     <div className="admin-cols">
       {show("decisions") && d.decisions.length > 0 && (
@@ -57,14 +60,29 @@ export default function CoachTodo({ parts = ["decisions", "offs", "themes"], onC
           <p className="muted small">Pick a sub and approve. The website shows &ldquo;(sub)&rdquo; after the name.</p>
           {d.offs.map((o) => (
             <div className="admin-row" key={o.id}>
-              <div className="grow"><b>{o.teacher}</b><div className="muted small">{day(o.date)} {o.time} · {o.name}</div></div>
-              <select className="admin-input" aria-label="Sub" value={sub[o.id] ?? ""} onChange={(e) => setSub({ ...sub, [o.id]: e.target.value })}>
+              <div className="grow"><b>{o.teacher}</b><div className="muted small">{day(o.date)} {o.time} · {o.name}{o.suggest ? ` · coach suggests ${d.teachers.find((t) => t.id === o.suggest)?.name ?? ""}` : ""}</div></div>
+              <select className="admin-input" aria-label="Sub" value={sub[o.id] ?? o.suggest ?? ""} onChange={(e) => setSub({ ...sub, [o.id]: e.target.value })}>
                 <option value="">Choose a sub…</option>
                 {d.teachers.filter((t) => t.id !== o.teacherId).map((t) => <option key={t.id} value={t.id}>Sub: {t.name}</option>)}
                 <option value="none">No sub (cancel the class)</option>
               </select>
-              <button className="btn btn-primary btn-sm" disabled={!!busy || !sub[o.id]} onClick={() => post("/api/admin/offs", { id: o.id, action: "approve", sub: sub[o.id] }, o.id)}>Approve</button>
+              <button className="btn btn-primary btn-sm" disabled={!!busy || !(sub[o.id] ?? o.suggest)} onClick={() => post("/api/admin/offs", { id: o.id, action: "approve", sub: sub[o.id] ?? o.suggest }, o.id)}>Approve</button>
               <button className="btn btn-outline btn-sm" disabled={!!busy} onClick={() => post("/api/admin/offs", { id: o.id, action: "decline" }, o.id)}>Decline</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {show("offs") && covers.length > 0 && (
+        <div className="admin-panel grow">
+          <h2 className="h3">Subs arranged</h2>
+          <p className="muted small">Need to swap? Pick another coach and tap Change. The new sub, the old sub and the coach are told.</p>
+          {covers.map((o) => (
+            <div className="admin-row" key={o.id}>
+              <div className="grow"><b>{o.teacher}</b><div className="muted small">{day(o.date)} {o.time} · {o.name}</div></div>
+              <select className="admin-input" aria-label="Change sub" value={again[o.id] ?? o.sub} onChange={(e) => setAgain({ ...again, [o.id]: e.target.value })}>
+                {d.teachers.filter((t) => t.id !== o.teacherId).map((t) => <option key={t.id} value={t.id}>Sub: {t.name}</option>)}
+              </select>
+              <button className="btn btn-outline btn-sm" disabled={!!busy || (again[o.id] ?? o.sub) === o.sub} onClick={() => post("/api/admin/offs", { id: o.id, action: "resub", sub: again[o.id] }, o.id)}>Change</button>
             </div>
           ))}
         </div>
