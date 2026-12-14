@@ -14,10 +14,23 @@ type Off = { id: string; key: string; status: "pending" | "approved" | "declined
 type Coach = { id: string; name: string; email: string; linked: boolean; userId: string; whatsapp: string; offs: Off[]; classes: Cls[]; photo: string; styles: string; title: string };
 type Pending = { userId: string; email: string; teacherId: string; teacher: string; at: string };
 const short = (iso: string) => `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)}`;
+// Download a theme photo with a clear file name, e.g. 2026-12-15_1700_power-hour_felix.jpg
+async function downloadPhoto(k: { date: string; time: string; name: string; photo: string }, coach: string) {
+  const r = await authFetch(`/api/admin/themes/photo?u=${encodeURIComponent(k.photo)}`);
+  if (!r.ok) return false;
+  const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url; a.download = `${k.date}_${k.time.replace(":", "")}_${slug(k.name)}_${slug(coach)}.jpg`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
 const initial = (n: string) => (n.trim()[0] ?? "?").toUpperCase();
 
 // One page for everything about coaches: the list with profiles, account requests, time off, themes and fees
 export default function CoachesAdminView() {
+  const [dl, setDl] = useState("");
   const [data, setData] = useState<{ pending: Pending[]; coaches: Coach[] } | null>(null);
   const [cfg, setCfg] = useState<SiteConfig | null>(null);
   const [saved, setSaved] = useState("");
@@ -188,11 +201,15 @@ export default function CoachesAdminView() {
                         <div className="admin-between"><h2 className="h3">Themes · next 30 days</h2>
                           <span className={`chip ${c.classes.every((x) => x.theme && x.photo) ? "" : "chip-pink"}`}>{c.classes.filter((x) => x.theme && x.photo).length} of {c.classes.length} done</span></div>
                         {c.classes.length === 0 && <p className="muted small">No classes in the next 30 days.</p>}
+                        {c.classes.filter((k) => k.photo).length > 1 && (
+                          <button className="btn btn-outline btn-sm" disabled={!!dl} onClick={async () => { setDl("all"); for (const k of c.classes.filter((x) => x.photo)) { await downloadPhoto(k, c.name); await new Promise((r) => setTimeout(r, 400)); } setDl(""); }}>{dl === "all" ? "Downloading…" : `Download all ${c.classes.filter((k) => k.photo).length} photos`}</button>
+                        )}
                         {c.classes.map((k) => (
                           <div className="admin-row" key={k.key}>
                             <div className="muted small admin-date">{k.weekday.slice(0, 3)} {short(k.date)} {k.time}</div>
                             <div className="grow">{k.name}{k.cover ? " (sub)" : ""}{k.theme && <div className="muted small">{k.theme}</div>}</div>
                             {k.photo && <span className="photo-thumb photo-thumb-sm" style={{ backgroundImage: `url(${k.photo})` }} />}
+                            {k.photo && <button className="btn btn-outline btn-sm" disabled={dl === k.key} onClick={async () => { setDl(k.key); await downloadPhoto(k, c.name); setDl(""); }}>{dl === k.key ? "…" : "Download"}</button>}
                             <span className={`chip ${k.theme && k.photo ? "" : "chip-pink"}`}>{k.theme && k.photo ? "Done" : "Needed"}</span>
                           </div>
                         ))}
