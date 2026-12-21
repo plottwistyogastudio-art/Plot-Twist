@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser, supabaseAdmin } from "@/lib/supabase";
 import { hasUsedFirstPlot, cancelBooking, trialEligible } from "@/lib/booking";
 import { ensureReferralCode, paidOrderCount, referralDiscountEligible, referralStats } from "@/lib/referral";
-import { ensureWelcomePoints, getPoints } from "@/lib/points";
+import { ensureHolidayBonus, ensureWelcomePoints, getPoints } from "@/lib/points";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/data/legal";
 
 export async function GET(req: Request) {
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
     referral = { code, ...stats, referredBy: !!profile.referred_by, discountEligible, canApplyCode, hasPaid };
   }
   if (profile) await ensureWelcomePoints(user.id).catch(() => {});
+  await ensureHolidayBonus(user.id).catch(() => {});
   const pts = await getPoints(user.id);
   const trialOk = (await trialEligible(user.id)) && (await paidOrderCount(user.id)) === 0;
   return NextResponse.json({ email: user.email, profile, packs, bookings, credits, usedFirstPlot, trialEligible: trialOk, referral, points: pts.balance, pointsPerCredit: pts.perCredit, tier: pts.tier });

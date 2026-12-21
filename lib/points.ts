@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
-import { FIRST_SEASON, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, WELCOME_POINTS, nextTier, tierFor } from "@/data/points";
+import { FIRST_SEASON, HOLIDAY_BONUS, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, WELCOME_POINTS, nextTier, tierFor } from "@/data/points";
 
 export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
 export type ExpiredItem = { date: string; points: number };
@@ -94,4 +94,25 @@ export async function ensureWelcomePoints(userId: string) {
   // two requests at the same moment: keep only the first
   const rows = await has();
   for (const extra of rows.slice(1)) await db.from("point_ledger").delete().eq("id", extra.id);
+}
+
+// Holiday bonus: +10 points for every class the member attended (checked in) between the promo dates.
+// Safe to call on every visit: each class gets a fixed id, so a class can never be paid twice.
+// Bonus points sit in the ledger, so they never count toward a tier and never extend the points expiry.
+export async function ensureHolidayBonus(userId: string) {
+  const db = supabaseAdmin();
+  const { data: rows } = await db.from("bookings").select("id,class_key,checked_in_at")
+    .eq("user_id", userId).eq("status", "booked").not("checked_in_at", "is", null)
+    .gte("class_key", `${HOLIDAY_BONUS.from}_00:00`).lte("class_key", `${HOLIDAY_BONUS.to}_23:59`).limit(200);
+  if (!rows?.length) return;
+  const dayLabel = (key: string) => new Date(`${key.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const entries = rows.map((r) => {
+    const h = createHash("sha1").update(`holiday:${r.id}`).digest("hex");
+    return {
+      id: `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`,
+      user_id: userId, delta: HOLIDAY_BONUS.points, kind: "adjust", reward_id: "holiday-bonus", reward_title: HOLIDAY_BONUS.title,
+      note: `Attended class on ${dayLabel(r.class_key)}`, status: "done", created_at: r.checked_in_at,
+    };
+  });
+  await db.from("point_ledger").upsert(entries, { onConflict: "id", ignoreDuplicates: true });
 }

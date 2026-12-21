@@ -36,3 +36,7 @@ export function nextTier(t: Tier): Tier | null {
 
 // Every member gets these once, as a thank-you for joining (new sign-ups and existing members alike)
 export const WELCOME_POINTS = 20;
+
+// Holiday bonus: extra points for every class a member actually attends (checked in by the coach or studio).
+// Classes dated from `from` to `to` (Jakarta dates, both included). No daily limit.
+export const HOLIDAY_BONUS = { points: 10, from: "2026-12-21", to: "2027-01-02", title: "Holiday bonus", label: "21 Dec to 2 Jan" };
