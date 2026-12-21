@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CIRCLE_URL, CIRCLE_CLOSED_KEY } from "@/data/circle";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch, supabaseBrowser } from "@/lib/supabase";
 import { packLabel, findClass, classStart } from "@/lib/booking-shared";
@@ -43,6 +44,10 @@ export default function AccountView() {
   const [tab, setTab] = useState<Tab>("bookings");
   const [hist, setHist] = useState<History | null>(null);
   const [msg, setMsg] = useState("");
+  // Plot Twist Circle banner: hidden for good once a member closes it or taps Join
+  const [circleOpen, setCircleOpen] = useState(false);
+  useEffect(() => { try { setCircleOpen(localStorage.getItem(CIRCLE_CLOSED_KEY) !== "1"); } catch { setCircleOpen(true); } }, []);
+  const closeCircle = () => { setCircleOpen(false); try { localStorage.setItem(CIRCLE_CLOSED_KEY, "1"); } catch { /* private mode */ } };
   // The live timetable (the admin can change class names and teachers)
   const [cfg, setCfg] = useState<SiteConfig>(defaultConfig);
   useEffect(() => {
@@ -153,6 +158,15 @@ export default function AccountView() {
           <span className="muted small">points</span>
         </button>
       </div>
+
+      {circleOpen && (
+        <div className="circle-strip">
+          <img src="/brand/twisty-round.png" alt="" />
+          <div className="circle-txt"><b>Plot Twist Circle is open</b><span>Our WhatsApp community for Twisties</span></div>
+          <a className="circle-join" href={CIRCLE_URL} target="_blank" rel="noopener noreferrer" onClick={closeCircle}>Join</a>
+          <button type="button" className="circle-x" aria-label="Close" onClick={closeCircle}>✕</button>
+        </div>
+      )}
 
       <div className="seg seg-6" role="tablist">
         {TABS.map((t) => (

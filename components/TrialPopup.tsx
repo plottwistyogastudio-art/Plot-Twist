@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase";
 import { formatIDR, trials } from "@/data/packages";
 import { WELCOME_POINTS } from "@/data/points";
+import { CIRCLE_URL } from "@/data/circle";
 import { REFERRAL_DISCOUNT_PCT, REFERRAL_STORAGE_KEY, normaliseCode } from "@/data/referral";
 
 const KEY = "pt_trial_popup";
@@ -72,6 +73,11 @@ export default function TrialPopup() {
         <Link href="/login?mode=signup&next=%2Fbook" className="btn btn-primary btn-block" onClick={close}>Sign up to unlock</Link>
         <button type="button" className="trial-later" onClick={close}>Maybe later</button>
         <div className="muted small">New members only · one trial per person</div>
+        <div className="circle-strip trial-circle-strip">
+          <img src="/brand/twisty-round.png" alt="" />
+          <div className="circle-txt"><b>Plot Twist Circle is open</b><span>Our WhatsApp community for Twisties</span></div>
+          <a className="circle-join" href={CIRCLE_URL} target="_blank" rel="noopener noreferrer">Join</a>
+        </div>
         <details className="trial-ref">
           <summary>Want another {REFERRAL_DISCOUNT_PCT}% off? Have a referral code?</summary>
           <div className="trial-ref-row">
