@@ -163,7 +163,7 @@ export default function PhotoshootBook() {
             <li>5 edited photos + all your raw files</li>
             <li>A certified yoga teacher (RYS 200H) spotting you through every pose</li>
             <li>1 free Plot Twist class credit</li>
-            <li>A special rate for your next shoot with Bareform Studio</li>
+            <li>50% off your next shoot with Bareform Studio</li>
             <li>Jamu from Jamu Mbak Suni</li>
           </ul>
         </div>
