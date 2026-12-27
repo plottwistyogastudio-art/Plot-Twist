@@ -159,7 +159,7 @@ export default function PhotoshootBook() {
           </div>
           <p className="muted small">Per person, 30 minutes in front of the camera. Each slot is 60 minutes shared by 2 people, taking turns.</p>
           <ul className="ps-get">
-            <li>30 minute photoshoot</li>
+            <li>30-minute photoshoot with Yedija Luhur from Bareform Studio</li>
             <li>5 edited photos + all your raw files</li>
             <li>A certified yoga teacher (RYS 200H) spotting you through every pose</li>
             <li>1 free Plot Twist class credit</li>
