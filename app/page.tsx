@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CtaBand from "@/components/CtaBand";
 import HomeSlider from "@/components/HomeSlider";
+import { earlyBird, showSlide } from "@/data/photoshoot";
 import SeasonImg from "@/components/SeasonImg";
 import PackageCard from "@/components/PackageCard";
 import TeacherCard from "@/components/TeacherCard";
@@ -36,7 +37,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="home-hero">
-        <HomeSlider />
+        <HomeSlider promo={showSlide()} early={earlyBird()} />
         <div className="home-hero-copy">
           <h1 className="h1">
             Come for the stretch.

@@ -526,7 +526,7 @@ function PointsView({ me, hist, onChanged }: { me: Me; hist: History | null; onC
   }
 
   const history = [
-    ...(p?.items ?? []).map((i) => ({ key: i.order_id, date: i.date, title: packName(i.package_id), sub: `${i.credits} ${i.credits === 1 ? "credit" : "credits"}${i.multiplier !== 1 ? ` · ${i.tier} ×${i.multiplier}` : ""}`, pts: i.points })),
+    ...(p?.items ?? []).map((i) => ({ key: i.order_id, date: i.date, title: packName(i.package_id), sub: `${i.package_id.startsWith("photoshoot") ? "Photoshoot" : `${i.credits} ${i.credits === 1 ? "credit" : "credits"}`}${i.multiplier !== 1 ? ` · ${i.tier} ×${i.multiplier}` : ""}`, pts: i.points })),
     ...(p?.ledger ?? []).map((l) => ({
       key: l.id, date: l.created_at,
       title: l.kind === "redeem" ? `Traded for ${l.reward_title}` : l.reward_title ?? "Added by the studio",

@@ -191,6 +191,19 @@ export function notifyPurchase(userId: string, pkgName: string, classes: number,
   });
 }
 
+// A paid photoshoot booking: to the studio and to the buyer
+export function notifyPhotoshoot(userId: string, orderId: string, amount: number) {
+  if (!notifyEnabled()) return;
+  later(async () => {
+    const { slotLabel } = await import("@/lib/photoshoot");
+    const [m, s] = [await member(userId), await slotLabel(orderId)];
+    if (!s) return;
+    const what = `${s.seats} ${s.seats === 1 ? "seat" : "seats"}, Sat 30 Jan, ${s.when} (${s.backdrop} backdrop)`;
+    toStudio(`Photoshoot lunas: ${m.name}\n${what}, ${formatIDR(amount)}${m.whatsapp ? `\nWA: ${m.whatsapp}` : ""}`);
+    toMember(userId, "Your photoshoot is booked", (n) => `Hi ${n}, your spot is locked in! Light & Dark Twist photoshoot at Plot Twist Studio.\n${what}.\nPlease arrive 15 minutes early to warm up. If you are late your time gets cut, we use a timer. Bookings cannot be cancelled or refunded.${SIGN}`);
+  });
+}
+
 // For the 11-hour reminder
 export async function sendReminder(userId: string, key: string) {
   const wa = waEnabled() && process.env.WA_MEMBER_MESSAGES !== "off";

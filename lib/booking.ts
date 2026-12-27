@@ -6,8 +6,9 @@ import { CANCEL_HOURS, findClass as findClassIn, classStart } from "@/lib/bookin
 import { getConfig, saveConfig } from "@/lib/config";
 import { qualifyReferral } from "@/lib/referral";
 import { activateGift } from "@/lib/giftcards";
+import { isShootPackage } from "@/data/photoshoot";
 import { onLeaveOn } from "@/lib/leave";
-import { notifyBooked, notifyCancelled, notifyClassCancelled, notifyClassCancelledStudio, notifyPurchase, normalisePhone, notifyGuestBooked, notifyGuestCancelled, notifyClassCancelledGuest } from "@/lib/notify";
+import { notifyBooked, notifyCancelled, notifyClassCancelled, notifyClassCancelledStudio, notifyPurchase, notifyPhotoshoot, normalisePhone, notifyGuestBooked, notifyGuestCancelled, notifyClassCancelledGuest } from "@/lib/notify";
 export { CANCEL_HOURS, classStart };
 
 // Looks the class up in the live (admin-edited) schedule
@@ -338,6 +339,19 @@ export async function fulfillOrder(orderId: string) {
   if (order.gift_card_id) {
     await activateGift(order.gift_card_id);
     try { await qualifyReferral(order.user_id); } catch { /* never block a paid order */ }
+    return { ok: true as const, booking: null };
+  }
+
+  // A photoshoot seat: the booking row already holds the slot, so there is nothing to add; just tell the studio and the buyer
+  if (isShootPackage(order.package_id)) {
+    // "1 free credit from Plot Twist": one class credit per seat, valid 30 days
+    const { slotLabel } = await import("@/lib/photoshoot");
+    const seats = (await slotLabel(order.id))?.seats ?? 1;
+    const { error: ce } = await db.from("credit_packs").insert({
+      user_id: order.user_id, package_id: "photoshoot-credit", total: seats, remaining: seats, expires_at: addDays(30), valid_days: null, is_first_plot: false,
+    });
+    if (ce) return { ok: false as const, message: "Could not add the free credit." };
+    notifyPhotoshoot(order.user_id, order.id, order.amount);
     return { ok: true as const, booking: null };
   }
 

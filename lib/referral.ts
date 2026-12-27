@@ -26,7 +26,7 @@ export async function ensureReferralCode(userId: string): Promise<string | null>
 }
 
 export async function paidOrderCount(userId: string) {
-  const { count } = await supabaseAdmin().from("orders").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "paid");
+  const { count } = await supabaseAdmin().from("orders").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "paid").not("package_id", "like", "photoshoot%"); // a photoshoot seat is not a class purchase
   return count ?? 0;
 }
 

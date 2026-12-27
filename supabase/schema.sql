@@ -209,3 +209,16 @@ create table if not exists leaves (
   created_at timestamptz not null default now()
 );
 alter table leaves enable row level security;
+
+-- ---- Light & Dark Twist photoshoot (safe to run more than once) ----
+-- One row per booking. Paid or not is read from the linked order; the order is the payment.
+create table if not exists photoshoot_bookings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users on delete set null,
+  order_id uuid not null unique references orders(id) on delete cascade,
+  slot text not null,                                  -- start time, e.g. "14:10"
+  seats int not null check (seats in (1, 2)),
+  created_at timestamptz not null default now()
+);
+create index if not exists photoshoot_bookings_slot_idx on photoshoot_bookings (slot);
+alter table photoshoot_bookings enable row level security;

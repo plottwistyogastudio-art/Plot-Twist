@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase";
 import { findPackage } from "@/lib/booking-shared";
+import { isShootPackage } from "@/data/photoshoot";
 import { FIRST_SEASON, HOLIDAY_BONUS, POINTS_EXPIRE_DAYS, POINTS_PER_CREDIT, WELCOME_POINTS, nextTier, tierFor } from "@/data/points";
 
 export type PointsItem = { order_id: string; package_id: string; credits: number; base: number; year: number; points: number; multiplier: number; tier: string; date: string };
@@ -19,7 +20,7 @@ const yearOf = (ms: number) => Math.max(FIRST_SEASON, new Date(ms + 7 * 3600_000
 export async function getPoints(userId: string) {
   const db = supabaseAdmin();
   const [{ data: orders }, { data: ledger }] = await Promise.all([
-    db.from("orders").select("id,package_id,paid_at,created_at").eq("user_id", userId).eq("status", "paid").limit(1000),
+    db.from("orders").select("id,package_id,amount,paid_at,created_at").eq("user_id", userId).eq("status", "paid").limit(1000),
     db.from("point_ledger").select("id,delta,kind,reward_title,status,note,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(300),
   ]);
   const paid = (orders ?? [])
@@ -29,11 +30,13 @@ export async function getPoints(userId: string) {
   const baseIn = (y: number) => items.filter((i) => i.year === y).reduce((n, i) => n + i.base, 0);
   const best = (a: ReturnType<typeof tierFor>, b: ReturnType<typeof tierFor>) => (a.min >= b.min ? a : b);
   for (const o of paid) {
-    const credits = findPackage(o.package_id)?.classes ?? 0;
-    if (credits <= 0) continue;
+    // A photoshoot earns points from its price (about the same rate as class packs); everything else from its credits
+    const shoot = isShootPackage(o.package_id);
+    const credits = shoot ? 0 : findPackage(o.package_id)?.classes ?? 0;
+    if (!shoot && credits <= 0) continue;
     const y = yearOf(o.at);
     const tier = best(tierFor(baseIn(y)), tierFor(baseIn(y - 1)));
-    const base = credits * POINTS_PER_CREDIT;
+    const base = shoot ? Math.round((o.amount ?? 0) / 12000) : credits * POINTS_PER_CREDIT;
     items.push({
       order_id: o.id, package_id: o.package_id, credits, base, year: y, multiplier: tier.multiplier, tier: tier.name,
       points: Math.round(base * tier.multiplier), date: new Date(o.at).toISOString(),
